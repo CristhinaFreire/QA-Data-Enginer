@@ -3,8 +3,8 @@ import { MARCA } from './marca.js?v=2deb5a918a';
 import { ativarDicas } from './componentes.js?v=2deb5a918a';
 import * as dashboard from './pages/dashboard.js?v=2deb5a918a';
 import * as upload from './pages/upload.js?v=2deb5a918a';
-import * as DW from './pages/DW.js?v=2deb5a918a';
-import * as ETL from './pages/ETL.js?v=2deb5a918a';
+import * as DW from './pages/dw.js?v=local2';
+import * as ETL from './pages/etl.js?v=local2';
 import * as qa from './pages/qa.js?v=2deb5a918a';
 import * as documentacao from './pages/documentacao.js?v=2deb5a918a';
 import * as governanca from './pages/governanca.js?v=2deb5a918a';
@@ -250,3 +250,4 @@ async function init() {
   navegar();
 }
 init();
+
