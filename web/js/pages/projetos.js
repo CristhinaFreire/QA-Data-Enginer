@@ -69,7 +69,7 @@ function proximaAcao(arts, ult) {
 }
 
 /** Selo com a quantidade de fontes vinculadas (demandas origem externa e pastas diretório externo) confirmadas no projeto. */
-const seloFontes = (f) => f && (f.origem externa || f.diretório externo) ? ` <span class="badge b-info" title="Fontes vinculadas ao projeto">${f.origem externa ? `${f.origem externa} origem externa` : ''}${f.origem externa && f.diretório externo ? ' · ' : ''}${f.diretório externo ? `${f.diretório externo} diretório externo` : ''}</span>` : '';
+const seloFontes = (f) => f && (f['origem externa'] || f['diretório externo']) ? ` <span class="badge b-info" title="Fontes vinculadas ao projeto">${f['origem externa'] ? `${f['origem externa']} origem externa` : ''}${f['origem externa'] && f['diretório externo'] ? ' · ' : ''}${f['diretório externo'] ? `${f['diretório externo']} diretório externo` : ''}</span>` : '';
 const ABAS = ['geral', 'fontes', 'artefatos', 'analises', 'qualidade', 'historico'];
 
 async function abaAnalises(body, id) {
@@ -132,7 +132,7 @@ async function detalhe(view, id, vivo, aba) {
       ${p.vinculo?.projeto_jira?.id ? `<p class="small">Vinculado ao projeto origem externa <a href="#/origem externa/${esc(p.vinculo.projeto_jira.id)}"><b>${esc(p.vinculo.projeto_jira.chave)}</b></a>
         <span class="muted">(id ${esc(p.vinculo.projeto_jira.id)})</span>${p.vinculo.pasta ? ` · pasta diretório externo <span class="quebra">${esc(p.vinculo.pasta)}</span> <span class="muted">(${esc(p.vinculo.fonte_vinculo_texto || p.vinculo.fonte_vinculo || '')})</span>` : ''}
         · última importação ${fmtData(p.vinculo.confirmado_em)}</p>` : ''}
-      ${p.fontes && (p.fontes.origem externa || p.fontes.diretório externo) ? `<p class="small">Fontes vinculadas:${seloFontes(p.fontes)} <a href="#/projetos/${id}/fontes">ver fontes</a></p>` : ''}
+      ${p.fontes && (p.fontes['origem externa'] || p.fontes['diretório externo']) ? `<p class="small">Fontes vinculadas:${seloFontes(p.fontes)} <a href="#/projetos/${id}/fontes">ver fontes</a></p>` : ''}
       <ol class="jornada" aria-label="Jornada do projeto">
         ${etapa(1, 'Projeto', true, false, `criado em ${fmtData(p.criado_em)}`)}
         ${etapa(2, 'Artefatos', arts.length > 0, prox.chave === 'enviar', arts.length ? `${arts.length} arquivo(s)${falhas ? ` · ${falhas} com falha na extração` : ''}` : 'nenhum arquivo enviado')}
@@ -169,7 +169,7 @@ async function detalhe(view, id, vivo, aba) {
         api(`/analises/${ult.id}`).then(a => pipe(pipelineExecucao(a.log_agentes))).catch(() => pipe('<div class="muted small">Log da execução indisponível.</div>'));
       }
     } },
-    { id: 'fontes', t: 'Fontes vinculadas', n: p.fontes ? p.fontes.origem externa + p.fontes.diretório externo : undefined,
+    { id: 'fontes', t: 'Fontes vinculadas', n: p.fontes ? p.fontes['origem externa'] + p.fontes['diretório externo'] : undefined,
       render: (body) => { renderFontes(body, p, () => recarregar('fontes')).catch(falhou(body)); } },
     { id: 'artefatos', t: 'Artefatos', n: arts.length, render: (body) => {
       body.innerHTML = `<div class="card"><div class="card-head"><div><h2>Artefatos (${arts.length})</h2><p class="card-sub">Originais preservados com hash SHA-256. Origem e versão em cada linha; detalhes técnicos ao expandir.</p></div>
@@ -187,8 +187,8 @@ async function detalhe(view, id, vivo, aba) {
   };
 }
 
-const FONTE_ORIGEM = { pacote_local: 'importado', origem externa: 'origem externa', diretório externo: 'diretório externo' };
-const FONTE_DESC = { pacote_local: 'pacote local', origem externa: 'origem externa', diretório externo: 'diretório externo' };
+const FONTE_ORIGEM = { pacote_local: 'importado', 'origem externa': 'origem externa', 'diretório externo': 'diretório externo' };
+const FONTE_DESC = { pacote_local: 'pacote local', 'origem externa': 'origem externa', 'diretório externo': 'diretório externo' };
 const ROT_EXTRACAO = { ok: 'Extraído', parcial: 'Parcial', erro: 'Erro', nao_suportado: 'Não suportado', pendente: 'Pendente' };
 const rotuloSt = (k) => ROT_EXTRACAO[k] || k;
 

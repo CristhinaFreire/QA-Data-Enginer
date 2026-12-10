@@ -198,7 +198,7 @@ export async function seletorEscopo(container, onChange) {
 }
 
 export const tecnologiaDe = (tipo) => ['sql', 'plsql', 'ddl'].includes(tipo) ? 'DW' : String(tipo || '').startsWith('ETL') ? 'ETL' : tipo === 'zip' ? 'Pacote' : 'Documento';
-const FONTES_ARQUIVO = { pacote_local: 'pacote local', origem externa: 'origem externa', diretório externo: 'diretório externo', envio_direto: 'envio direto' };
+const FONTES_ARQUIVO = { pacote_local: 'pacote local', 'origem externa': 'origem externa', 'diretório externo': 'diretório externo', envio_direto: 'envio direto' };
 export const origemDe = (fonte, versao) => (FONTES_ARQUIVO[fonte] || fonte || 'envio direto') + (versao ? ` · v${versao}` : '');
 
 export function tabela(colunas, linhas, { vazioTxt = 'Nenhum registro.', onRow } = {}) {
