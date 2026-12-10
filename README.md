@@ -37,6 +37,37 @@ A arquitetura organiza o processamento em sete agentes: ingestão, contexto, DW,
 
 O catálogo de regras suporta situação, severidade, aplicabilidade, versão, evidências, casos positivos e negativos, validação técnica e aprovação operacional local. “Aprovada” significa aprovada dentro desta instalação; não significa certificação externa, conformidade regulatória ou garantia de produção.
 
+## Como o QA Local se integra a uma esteira CI/CD
+
+Na instalação atual, a execução é local e manual. A integração com CI/CD é uma evolução arquitetural possível: o pipeline pode preparar o ambiente, executar os testes automatizados, iniciar a API em modo controlado, enviar um pacote de artefatos para a análise e publicar o relatório como evidência da execução.
+
+Uma esteira madura pode organizar o fluxo em quatro momentos. No *pull request*, valida a sintaxe, executa testes unitários e roda o QA sobre os artefatos alterados. Na integração, aplica as regras aprovadas e compara o resultado com a linha de base. Antes da publicação, bloqueia o avanço quando houver falha crítica ou regra mandatória reprovada. Depois da publicação, arquiva o relatório, os hashes dos arquivos e os metadados da execução para auditoria.
+
+O contrato mais importante não é a ferramenta de CI/CD, mas a saída verificável: código de saída diferente de zero para uma condição bloqueante, relatório estruturado, versão do catálogo, identificador do commit, lista de artefatos e evidências. GitHub Actions, GitLab CI, Azure Pipelines, Jenkins ou outra plataforma podem implementar o mesmo contrato. A aplicação não depende de um provedor específico.
+
+Exemplo conceitual de etapas para uma futura automação:
+
+```text
+checkout → instalar dependências → lint/testes → preparar artefatos
+→ executar QA → publicar relatório → decidir aprovação do pipeline
+```
+
+Para levar esta edição local à automação, o caminho recomendado é separar o motor de análise da interface, oferecer um comando não interativo para executar uma análise e gerar JSON/HTML/PDF, empacotar a aplicação em uma imagem reproduzível e definir políticas de retenção para relatórios e artefatos. A execução em CI deve receber somente os arquivos necessários e nunca depender de credenciais corporativas embutidas no repositório.
+
+## Como times sem CI/CD podem adotar a prática
+
+Não é necessário começar com uma plataforma complexa. Um time pode iniciar versionando scripts e regras, executando os testes em uma máquina dedicada e salvando o relatório junto ao pacote de entrega. Em seguida, pode automatizar apenas a validação em *pull requests*, tornar o resultado visível e registrar quais falhas bloqueiam ou apenas recomendam revisão. Depois, pode incluir aprovação obrigatória, artefatos versionados, métricas de tempo de execução e promoção entre ambientes.
+
+O QA Local funciona como uma porta de entrada porque permite padronizar critérios antes de existir uma esteira completa. O time aprende quais regras são objetivas, quais evidências faltam e quais etapas ainda exigem decisão humana. A evolução deve ser incremental: primeiro repetibilidade, depois automação, então governança e escala. Automatizar um processo instável apenas faz o erro acontecer mais rápido.
+
+## Evolução com Inteligência Artificial
+
+Nesta edição, a IA está desabilitada por padrão e o resultado principal é determinístico. Uma evolução segura pode usar IA como apoio ao contexto e à explicação: resumir documentação, sugerir regras candidatas, identificar relações entre objetos, classificar evidências e apontar lacunas para revisão humana. O motor determinístico deve continuar responsável pelos critérios que bloqueiam uma entrega.
+
+Para uso profissional, cada sugestão de IA deve registrar modelo, versão, instrução, entrada, saída, data e responsável pela decisão. Dados sensíveis devem permanecer locais ou ser anonimizados antes de qualquer chamada externa. A IA não deve aprovar sozinha uma regra, alterar artefatos de produção, substituir testes objetivos nem transformar uma hipótese em conformidade. O desenho recomendado é “IA sugere; regras verificáveis comprovam; pessoa autorizada decide”.
+
+Em uma arquitetura escalável, a IA pode ser adicionada como um serviço opcional atrás de uma interface de provedor, com limites de custo, tempo e tamanho de contexto, além de *fallback* determinístico quando o serviço estiver indisponível. Assim, a aplicação pode evoluir para explicações mais ricas sem perder reprodutibilidade, rastreabilidade ou controle local.
+
 ## Segurança e privacidade por desenho
 
 Esta edição é local-first. O servidor escuta somente em `127.0.0.1`, o armazenamento é SQLite local, a busca em diretórios é somente-leitura e não há necessidade de credenciais de serviços externos. Arquivos de dados, logs, banco local e ambiente virtual ficam fora do versionamento pelo `.gitignore`.
@@ -85,6 +116,7 @@ O produto analisa artefatos fornecidos e não acompanha automaticamente a execu�
 - [Arquitetura e fluxo técnico](docs/ARQUITETURA.md)
 - [Catálogo de regras e aprovação](docs/CATALOGO_REGRAS.md)
 - [Segurança, privacidade e limites](docs/SEGURANCA.md)
+- [CI/CD e evolução com IA](docs/CICD_E_IA.md)
 
 ## Licença e uso
 
