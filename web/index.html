@@ -63,6 +63,15 @@
   <div id="menu-dica" class="menu-dica" role="tooltip" hidden></div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="modal" class="modal-backdrop" hidden></div>
-  <script type="module" src="static/js/app.js?v=local3"></script>
+  <script>
+    if (location.protocol === 'file:') {
+      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0f1724;color:#f4f7fb;padding:24px;font:16px Segoe UI,Arial,sans-serif;text-align:center"><div style="max-width:560px;background:#182335;border:1px solid #34445c;border-radius:14px;padding:28px;box-shadow:0 18px 50px #0006"><h1 style="margin:0 0 12px;font-size:22px">QA Local</h1><p style="margin:0 0 18px;line-height:1.5">Esta aplicação precisa ser aberta pelo servidor local. Não abra este arquivo diretamente pelo Explorador de Arquivos.</p><a href="http://127.0.0.1:8765/" style="display:inline-block;background:#2f80ed;color:white;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:600">Abrir aplicação local</a></div></div>`);
+    } else {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = 'static/js/app.js?v=local4';
+      document.body.appendChild(script);
+    }
+  </script>
 </body>
 </html>
