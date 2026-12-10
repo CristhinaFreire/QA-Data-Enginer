@@ -1,26 +1,26 @@
 {
  "versao": 1,
  "administradores": [
-  "ana.admin@exemplo.test"
+  "admin.local@exemplo.test"
  ],
  "entrada": {
   "usuarios": [],
   "grupos_ad": [
-   "PBI_BI"
+   "QA_LOCAL_ACESSO"
   ]
  },
  "exclusoes": [
   {
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3114",
-   "descricao": "terceiro.um - terceiro (fictício)"
+   "descricao": "terceiro.conta1 - terceiro (exemplo)"
   },
   {
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3115",
-   "descricao": "terceiro.dois - terceiro (fictício)"
+   "descricao": "terceiro.conta2 - terceiro (exemplo)"
   },
   {
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3116",
-   "descricao": "robo.bi - conta não pessoal (fictícia)"
+   "descricao": "conta.automacao - conta não pessoal (exemplo)"
   }
  ]
 }

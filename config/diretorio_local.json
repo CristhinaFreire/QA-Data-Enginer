@@ -1,162 +1,162 @@
 {
  "grupos": [
-  "PBI_BI"
+  "QA_LOCAL_ACESSO"
  ],
  "contas": [
   {
-   "sam": "ana.admin",
-   "email": "ana.admin@exemplo.test",
-   "nome": "Ana Administradora (fictícia)",
+   "sam": "admin.local",
+   "email": "admin.local@exemplo.test",
+   "nome": "Administrador Local (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3101"
   },
   {
-   "sam": "cora.coord",
-   "email": "cora.coord@exemplo.test",
-   "nome": "Cora Coordenadora (fictícia)",
+   "sam": "governanca.local",
+   "email": "governanca.local@exemplo.test",
+   "nome": "Gestor de Governança (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3102"
   },
   {
-   "sam": "teo.senior",
-   "email": "teo.senior@exemplo.test",
-   "nome": "Teo Sênior (fictício)",
+   "sam": "avaliador.senior1",
+   "email": "avaliador.senior1@exemplo.test",
+   "nome": "Avaliador Sênior 1 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3103"
   },
   {
-   "sam": "gus.senior",
-   "email": "gus.senior@exemplo.test",
-   "nome": "Gus Sênior (fictício)",
+   "sam": "avaliador.senior2",
+   "email": "avaliador.senior2@exemplo.test",
+   "nome": "Avaliador Sênior 2 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3104"
   },
   {
-   "sam": "mauro.senior",
-   "email": "mauro.senior@exemplo.test",
-   "nome": "Mauro Sênior sem aprovação (fictício)",
+   "sam": "avaliador.senior3",
+   "email": "avaliador.senior3@exemplo.test",
+   "nome": "Avaliador Sênior sem aprovação (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3105"
   },
   {
-   "sam": "adri.pleno",
-   "email": "adri.pleno@exemplo.test",
-   "nome": "Adri Pleno (fictício)",
+   "sam": "analista.local1",
+   "email": "analista.local1@exemplo.test",
+   "nome": "Analista Local 1 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3106"
   },
   {
-   "sam": "cal.pleno",
-   "email": "cal.pleno@exemplo.test",
-   "nome": "Cal Pleno (fictício)",
+   "sam": "analista.local2",
+   "email": "analista.local2@exemplo.test",
+   "nome": "Analista Local 2 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3107"
   },
   {
-   "sam": "edu.pleno",
-   "email": "edu.pleno@exemplo.test",
-   "nome": "Edu Pleno (fictício)",
+   "sam": "analista.local3",
+   "email": "analista.local3@exemplo.test",
+   "nome": "Analista Local 3 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3108"
   },
   {
-   "sam": "fabi.pleno",
-   "email": "fabi.pleno@exemplo.test",
-   "nome": "Fabi Pleno (fictício)",
+   "sam": "analista.local4",
+   "email": "analista.local4@exemplo.test",
+   "nome": "Analista Local 4 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3109"
   },
   {
-   "sam": "eli.elegivel",
-   "email": "eli.elegivel@exemplo.test",
-   "nome": "Eli Elegível, sem concessão (fictícia)",
+   "sam": "usuario.pendente",
+   "email": "usuario.pendente@exemplo.test",
+   "nome": "Usuário Pendente, sem concessão (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3110"
   },
   {
-   "sam": "nina.nova",
-   "email": "nina.nova@exemplo.test",
-   "nome": "Nina Nova no grupo (fictícia)",
+   "sam": "usuario.novo",
+   "email": "usuario.novo@exemplo.test",
+   "nome": "Usuário Novo no grupo (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3111"
   },
   {
-   "sam": "des.abilitado",
-   "email": "des.abilitado@exemplo.test",
-   "nome": "Conta Desabilitada (fictícia)",
+   "sam": "conta.desabilitada",
+   "email": "conta.desabilitada@exemplo.test",
+   "nome": "Conta Desabilitada (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": false,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3112"
   },
   {
-   "sam": "eva.externa",
-   "email": "eva.externa@exemplo.test",
-   "nome": "Eva Externa (fictícia)",
+   "sam": "usuario.externo",
+   "email": "usuario.externo@exemplo.test",
+   "nome": "Usuário Externo (exemplo)",
    "grupos": [],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3113"
   },
   {
-   "sam": "terceiro.um",
-   "email": "terceiro.um@exemplo.test",
-   "nome": "Terceiro Um (fictício)",
+   "sam": "terceiro.conta1",
+   "email": "terceiro.conta1@exemplo.test",
+   "nome": "Terceiro Conta 1 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3114"
   },
   {
-   "sam": "terceiro.dois",
-   "email": "terceiro.dois@exemplo.test",
-   "nome": "Terceiro Dois (fictício)",
+   "sam": "terceiro.conta2",
+   "email": "terceiro.conta2@exemplo.test",
+   "nome": "Terceiro Conta 2 (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3115"
   },
   {
-   "sam": "robo.bi",
-   "email": "robo.bi@exemplo.test",
-   "nome": "Robô BI (conta não pessoal fictícia)",
+   "sam": "conta.automacao",
+   "email": "conta.automacao@exemplo.test",
+   "nome": "Conta de Automação (exemplo)",
    "grupos": [
-    "PBI_BI"
+    "QA_LOCAL_ACESSO"
    ],
    "ativo": true,
    "sid": "S-1-5-21-1111111111-2222222222-3333333333-3116"

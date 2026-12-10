@@ -26,33 +26,33 @@ comum.DADOS.mkdir(parents=True, exist_ok=True)
 comum.CONFIG.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------- identidades fictícias
-GRUPO = "PBI_BI"
+GRUPO = "QA_LOCAL_ACESSO"
 PESSOAS = [  # (login, nome, perfil, permissões, no grupo, habilitada)
-    ("ana.admin", "Ana Administradora (fictícia)", "administrador", [], True, True),
-    ("cora.coord", "Cora Coordenadora (fictícia)", "gestor_governanca", ["regras_aprovar", "qualidade_decidir"], True, True),
-    ("teo.senior", "Teo Sênior (fictício)", "senior", ["regras_aprovar", "qualidade_decidir"], True, True),
-    ("gus.senior", "Gus Sênior (fictício)", "senior", ["regras_aprovar", "qualidade_decidir"], True, True),
-    ("mauro.senior", "Mauro Sênior sem aprovação (fictício)", "senior", [], True, True),
-    ("adri.pleno", "Adri Pleno (fictício)", "analista", [], True, True),
-    ("cal.pleno", "Cal Pleno (fictício)", "analista", [], True, True),
-    ("edu.pleno", "Edu Pleno (fictício)", "analista", [], True, True),
-    ("fabi.pleno", "Fabi Pleno (fictício)", "analista", [], True, True),
-    ("eli.elegivel", "Eli Elegível, sem concessão (fictícia)", None, [], True, True),
-    ("nina.nova", "Nina Nova no grupo (fictícia)", None, [], True, True),
-    ("des.abilitado", "Conta Desabilitada (fictícia)", None, [], True, False),
-    ("eva.externa", "Eva Externa (fictícia)", None, [], False, True),
-    ("terceiro.um", "Terceiro Um (fictício)", None, [], True, True),
-    ("terceiro.dois", "Terceiro Dois (fictício)", None, [], True, True),
-    ("robo.bi", "Robô BI (conta não pessoal fictícia)", None, [], True, True),
+    ("admin.local", "Administrador Local (exemplo)", "administrador", [], True, True),
+    ("governanca.local", "Gestor de Governança (exemplo)", "gestor_governanca", ["regras_aprovar", "qualidade_decidir"], True, True),
+    ("avaliador.senior1", "Avaliador Sênior 1 (exemplo)", "senior", ["regras_aprovar", "qualidade_decidir"], True, True),
+    ("avaliador.senior2", "Avaliador Sênior 2 (exemplo)", "senior", ["regras_aprovar", "qualidade_decidir"], True, True),
+    ("avaliador.senior3", "Avaliador Sênior sem aprovação (exemplo)", "senior", [], True, True),
+    ("analista.local1", "Analista Local 1 (exemplo)", "analista", [], True, True),
+    ("analista.local2", "Analista Local 2 (exemplo)", "analista", [], True, True),
+    ("analista.local3", "Analista Local 3 (exemplo)", "analista", [], True, True),
+    ("analista.local4", "Analista Local 4 (exemplo)", "analista", [], True, True),
+    ("usuario.pendente", "Usuário Pendente, sem concessão (exemplo)", None, [], True, True),
+    ("usuario.novo", "Usuário Novo no grupo (exemplo)", None, [], True, True),
+    ("conta.desabilitada", "Conta Desabilitada (exemplo)", None, [], True, False),
+    ("usuario.externo", "Usuário Externo (exemplo)", None, [], False, True),
+    ("terceiro.conta1", "Terceiro Conta 1 (exemplo)", None, [], True, True),
+    ("terceiro.conta2", "Terceiro Conta 2 (exemplo)", None, [], True, True),
+    ("conta.automacao", "Conta de Automação (exemplo)", None, [], True, True),
 ]
 contas = [{"sam": s, "email": f"{s}@exemplo.test", "nome": n, "grupos": [GRUPO] if g else [], "ativo": a,
            "sid": f"S-1-5-21-1111111111-2222222222-3333333333-{3101 + i}"} for i, (s, n, _, _, g, a) in enumerate(PESSOAS)]
 SID = {c["sam"]: c["sid"] for c in contas}
 comum.ARQ_DIRETORIO.write_text(json.dumps({"grupos": [GRUPO], "contas": contas}, ensure_ascii=False, indent=1), encoding="utf-8")
 comum.ARQ_PERFIS.write_text(json.dumps({
-    "versao": 1, "administradores": ["ana.admin@exemplo.test"], "entrada": {"usuarios": [], "grupos_ad": [GRUPO]},
-    "exclusoes": [{"sid": SID["terceiro.um"], "descricao": "terceiro.um - terceiro (fictício)"}, {"sid": SID["terceiro.dois"], "descricao": "terceiro.dois - terceiro (fictício)"},
-                  {"sid": SID["robo.bi"], "descricao": "robo.bi - conta não pessoal (fictícia)"}]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    "versao": 1, "administradores": ["admin.local@exemplo.test"], "entrada": {"usuarios": [], "grupos_ad": [GRUPO]},
+    "exclusoes": [{"sid": SID["terceiro.conta1"], "descricao": "terceiro.conta1 - terceiro (exemplo)"}, {"sid": SID["terceiro.conta2"], "descricao": "terceiro.conta2 - terceiro (exemplo)"},
+                  {"sid": SID["conta.automacao"], "descricao": "conta.automacao - conta não pessoal (exemplo)"}]}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -74,10 +74,10 @@ def ok(r, *status):
 AMOSTRAS = sorted((comum.RAIZ / "samples").glob("*"))
 with TestClient(app) as c:
     for nome, ent, quem, arqs, n_an in [
-            ("SINT - Carga de Matrículas (fictício)", "SENAI", "adri.pleno", AMOSTRAS[:4], 2),
-            ("SINT - Indicadores de Atendimento (fictício)", "SESI", "cal.pleno", AMOSTRAS[:2], 1),
-            ("SINT - Cadastro de Unidades (fictício)", "QA Local", "mauro.senior", AMOSTRAS[1:3], 1),
-            ("SINT - Projeto ainda sem análise (fictício)", "IEL", "edu.pleno", AMOSTRAS[3:4], 0)]:
+            ("SINT - Carga de Matrículas (fictício)", "SENAI", "analista.local1", AMOSTRAS[:4], 2),
+            ("SINT - Indicadores de Atendimento (fictício)", "SESI", "analista.local2", AMOSTRAS[:2], 1),
+            ("SINT - Cadastro de Unidades (fictício)", "QA Local", "avaliador.senior3", AMOSTRAS[1:3], 1),
+            ("SINT - Projeto ainda sem análise (fictício)", "IEL", "analista.local3", AMOSTRAS[3:4], 0)]:
         h = {"X-Usuario": f"{quem}@exemplo.test"}
         pid = ok(c.post("/api/projetos", headers=h, json={"nome": nome, "entidade": ent, "responsavel": quem, "descricao": "Projeto fictício da versão portátil."}))["id"]
         ok(c.post(f"/api/projetos/{pid}/artefatos", headers=h, files=[("arquivos", (a.name, a.read_bytes(), "application/octet-stream")) for a in arqs]))
@@ -97,7 +97,7 @@ rnd = random.Random(12)
 aud = comum.DADOS / "auditoria"
 aud.mkdir(parents=True, exist_ok=True)
 agora = datetime.now(timezone.utc).replace(microsecond=0)
-ATIVOS = {"ana.admin": 0.55, "cora.coord": 0.35, "teo.senior": 0.5, "gus.senior": 0.25, "adri.pleno": 0.7, "cal.pleno": 0.6, "edu.pleno": 0.3}
+ATIVOS = {"admin.local": 0.55, "governanca.local": 0.35, "avaliador.senior1": 0.5, "avaliador.senior2": 0.25, "analista.local1": 0.7, "analista.local2": 0.6, "analista.local3": 0.3}
 PERFIL = {s: p for s, _, p, _, _, _ in PESSOAS if p}
 OPS = [("analise.executar", "ok", "POST", "/api/projetos/1/analises"), ("artefato.enviar", "ok", "POST", "/api/projetos/1/artefatos"),
        ("importacao.confirmar", "ok", "POST", "/api/importacoes/1/confirmar"), ("download.documentacao_word", "disponibilizado", "GET", "/api/analises/1/documentacao.docx"),
@@ -125,12 +125,12 @@ for d in range(45, 0, -1):
             t += timedelta(minutes=rnd.randint(3, 50))
             op, res, met, alvo = rnd.choice(OPS)
             ev(t, op, sam, res, met, alvo)
-        if sam in ("cora.coord", "teo.senior") and rnd.random() < 0.3:
+        if sam in ("governanca.local", "avaliador.senior1") and rnd.random() < 0.3:
             ev(t + timedelta(minutes=5), "regra.avaliar", sam, "ok", "POST", "/api/governanca/regras/1/avaliacao")
     if rnd.random() < 0.25:
         ev(dia.replace(hour=13), "entrada", "", "recusado", "GET", "/api/saude-x", {"motivo": "sem_segredo"})
     if rnd.random() < 0.12:
-        ev(dia.replace(hour=14), "entrada", "eli.elegivel", "recusado", "GET", "/", {"motivo": "aguardando_concessao"})
+        ev(dia.replace(hour=14), "entrada", "usuario.pendente", "recusado", "GET", "/", {"motivo": "aguardando_concessao"})
 for mes, evs in linhas.items():
     evs.sort(key=lambda e: e["em"])
     arq = aud / f"acessos-{mes}.jsonl"
