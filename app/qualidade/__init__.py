@@ -10,7 +10,7 @@ documentação em Word. Produz, para cada análise em modo Conformidade, uma ava
   * Parecer (PDF) e Matriz (Excel) a partir do MESMO snapshot — ``parecer_pdf`` e ``matriz_xlsx``.
 
 Nada aqui consulta rede, banco corporativo ou IA. O Quality Gate é consultivo: não autoriza implantação e não altera
-situação no JIRA.
+situação no origem externa.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ ROTULO_RESULTADO = {"apto": "Apto", "apto_com_ressalvas": "Apto com ressalvas", 
 ROTULO_SEVERIDADE = {"critica": "Crítica", "alta": "Alta", "media": "Média", "baixa": "Baixa", "info": "Informativa"}
 ROTULO_VEREDITO = {"confirmada": "Confirmada", "refutada": "Refutada", "inconclusiva": "Inconclusiva"}
 AVISO_CONSULTIVO = ("O Quality Gate é consultivo: subsidia a decisão de avanço de etapa. Não constitui autorização de implantação "
-                    "e não altera a situação de demandas no JIRA.")
+                    "e não altera a situação de demandas no origem externa.")
 INDISPONIVEL = ("Qualidade e Conformidade indisponível: o banco está no esquema {v} (migração 0063 não aplicada). "
                 "Execute 'python tools/migrar_banco.py --aplicar' com o servidor parado.")
 

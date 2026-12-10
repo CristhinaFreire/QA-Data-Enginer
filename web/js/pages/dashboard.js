@@ -66,16 +66,16 @@ export async function render(view, _p, vivo) {
       <div class="sobre-lista">
         ${sobre('sec-porque', 'Por que usar', 'benefícios para a Equipe', `<p class="m-0 mb-10">Os artefatos do projeto passam por sete agentes especializados que extraem a estrutura, aplicam verificações e produzem a documentação
           no padrão da aplicação. Tudo fica rastreável: cada achado aponta objeto, arquivo, linha e a versão da regra usada.</p>
-          <div class="benefit">${ICO.check}<span><b>Padroniza a revisão</b> de DDL, PL/SQL e exports ODI com as mesmas verificações para todos os projetos.</span></div>
+          <div class="benefit">${ICO.check}<span><b>Padroniza a revisão</b> de DDL, PL/SQL e exports ETL com as mesmas verificações para todos os projetos.</span></div>
           <div class="benefit">${ICO.check}<span><b>Documenta junto com a análise</b>: Word no padrão da aplicação, sem redigir do zero.</span></div>
           <div class="benefit">${ICO.check}<span><b>Separa o comprovado do inconclusivo</b>: o que falta para verificar fica explícito.</span></div>`)}
         ${sobre('sec-agentes', 'Os sete agentes', 'módulos de processamento, quase todos determinísticos', `<div class="agent-cards">${ETAPAS.filter(e => e.n).map(cardAgente).join('')}</div>
           <p class="muted small mt-10">Os agentes não são sete modelos de inteligência artificial: são módulos executados em sequência pelo orquestrador.</p>`)}
         ${sobre('sec-jornada', 'Passo a passo da análise', 'do projeto à decisão', `<div class="steps">
           ${passo('Crie ou selecione um projeto', 'Tela Projetos. O projeto agrupa artefatos e análises.')}
-          ${passo('Envie os artefatos', 'Tela Upload: SQL/DDL/PL-SQL, export ODI, documentos, planilhas, CSV ou ZIP.')}
+          ${passo('Envie os artefatos', 'Tela Upload: SQL/DDL/PL-SQL, export ETL, documentos, planilhas, CSV ou ZIP.')}
           ${passo('Extração e organização', 'No envio, cada arquivo tem o tipo identificado, o original preservado e o conteúdo extraído.')}
-          ${passo('Agentes em sequência', 'Ao executar a análise: Ingestão, Contexto, Oracle, ODI, QA, Documentador e Revisor.')}
+          ${passo('Agentes em sequência', 'Ao executar a análise: Ingestão, Contexto, DW, ETL, QA, Documentador e Revisor.')}
           ${passo('Verificações de QA', 'Verificações técnicas e regras ativas do catálogo; no modo conformidade, só regras aprovadas.')}
           ${passo('Achados consolidados', 'Cada achado traz objeto, arquivo, linha, evidência e a versão da regra usada.')}
           ${passo('Documentação produzida', 'Markdown na tela e Word no padrão da aplicação.')}
@@ -137,7 +137,7 @@ function hero(d, cfg, projetoAtual) {
         <a class="btn" href="#/qa">${ICO.play} Executar análise</a>
         <a class="btn" href="#/qa">${ICO.analise} Consultar resultados</a>
         <a class="btn" href="#/padroes">${ICO.lista} Catálogo de regras</a>
-        ${pode('administrar') ? `<button class="btn btn-ghost" id="btn-exemplo" title="Cria um projeto com artefatos sintéticos (SQL, export ODI, regras de negócio e CSV fictícios)">${ICO.play} Carregar projeto de exemplo</button>` : ''}
+        ${pode('administrar') ? `<button class="btn btn-ghost" id="btn-exemplo" title="Cria um projeto com artefatos sintéticos (SQL, export ETL, regras de negócio e CSV fictícios)">${ICO.play} Carregar projeto de exemplo</button>` : ''}
       </div>
     </div>
     <div class="hero-side">
@@ -145,7 +145,7 @@ function hero(d, cfg, projetoAtual) {
       <div class="status-list">
         <div class="status-item"><span class="k">Modo de QA</span>${modo}</div>
         <div class="status-item"><span class="k">Inteligência artificial</span>${iaTxt}</div>
-        <div class="status-item"><span class="k">Consulta ao banco Oracle</span>${mcpTxt}</div>
+        <div class="status-item"><span class="k">Consulta ao banco DW</span>${mcpTxt}</div>
       </div>
     </div>
   </div>`;
@@ -195,7 +195,7 @@ function secaoDados() {
     <div class="datamap" role="list" aria-label="Fluxo de dados">
       ${no('Upload', 'Arquivo original enviado ao projeto, guardado sem alteração com hash SHA-256.', s('arquivo', 'Arquivo original'))}
       ${no('Extração', 'Tipo identificado; texto e metadados extraídos (ZIP expandido com limites).', s('banco', 'Banco: artefatos'))}
-      ${no('Objetos técnicos', 'Tabelas, views, programas e objetos ODI extraídos pelos parsers.', s('banco', 'Banco: objetos técnicos'))}
+      ${no('Objetos técnicos', 'Tabelas, views, programas e objetos ETL extraídos pelos parsers.', s('banco', 'Banco: objetos técnicos'))}
       ${no('Análises', 'Catálogo, linhagem e visão documental montados durante a execução; resumo e log gravados ao final.', `${s('memoria', 'Memória')} ${s('banco', 'Banco: análises')}`)}
       ${no('Achados', 'Resultado do QA com evidência, classificação e versão da regra.', s('banco', 'Banco: achados'))}
       ${no('Documentação', 'Markdown gravado na análise; Word gerado na pasta de armazenamento.', s('gerado', 'Documento gerado'))}
@@ -210,7 +210,7 @@ function secaoDados() {
       <div><b>QA</b><span class="muted">grava os achados</span></div>
       <div><b>Documentador</b><span class="muted">grava o Markdown na análise e o Word no armazenamento</span></div>
       <div><b>Revisor</b><span class="muted">grava as pendências na análise</span></div>
-      <div><b>Contexto, Oracle, ODI</b><span class="muted">trabalham em memória, sem gravar no banco</span></div>
+      <div><b>Contexto, DW, ETL</b><span class="muted">trabalham em memória, sem gravar no banco</span></div>
     </div>
     <p class="small muted m-0 mt-12">Também ficam no banco: regras do catálogo e seu histórico de versões, revisões propostas e descobertas de padrões.</p>
   </div>`;

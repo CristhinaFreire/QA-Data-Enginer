@@ -1,4 +1,4 @@
-"""Extração de metadados de scripts SQL / DDL / PL-SQL Oracle.
+"""Extração de metadados de scripts SQL / DDL / PL-SQL DW.
 
 Abordagem deliberadamente conservadora: o que não é reconhecido com segurança é
 registrado como "não reconhecido", nunca inventado.
@@ -21,7 +21,7 @@ PALAVRAS_RESERVADAS = {
     "COLLECT", "LOG", "ERRORS", "RETURNING", "PIVOT", "UNPIVOT", "MODEL", "LOOP", "IS", "NULL",
 }
 
-TIPOS_ORACLE = {
+TIPOS_DW = {
     "VARCHAR2", "NVARCHAR2", "VARCHAR", "CHAR", "NCHAR", "NUMBER", "INTEGER", "INT", "SMALLINT", "FLOAT",
     "BINARY_FLOAT", "BINARY_DOUBLE", "DATE", "TIMESTAMP", "CLOB", "NCLOB", "BLOB", "BFILE", "LONG", "RAW",
     "ROWID", "UROWID", "XMLTYPE", "DECIMAL", "NUMERIC", "REAL", "DOUBLE", "INTERVAL", "BOOLEAN", "JSON",
@@ -140,7 +140,7 @@ def _parse_colunas(corpo: str) -> tuple[list[dict], list[dict]]:
         tipo_base = m.group(2).strip().upper().split()[0]
         resto = (m.group(4) or "")
         tipo = tipo_base + (m.group(3) or "").replace(" ", "")
-        if tipo_base not in TIPOS_ORACLE:
+        if tipo_base not in TIPOS_DW:
             tipo = (m.group(2).strip().upper() + (m.group(3) or "")).strip()
         elif tipo_base == "LONG" and re.match(r"\s+RAW\b", resto, re.IGNORECASE):
             tipo = "LONG RAW"  # só o texto exibido; tipo_base continua LONG (diagnósticos e regras não mudam)

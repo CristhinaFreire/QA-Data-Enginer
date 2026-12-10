@@ -30,7 +30,7 @@ EV_VALIDACAO = "validacao_tecnica"
 RAIZ_APP = Path(__file__).resolve().parent.parent
 # Arquivos cujo código decide o resultado de uma verificação: motor, critérios, diagnósticos, leitura dos artefatos.
 ARQUIVOS_DA_IMPLEMENTACAO = ("rules/engine.py", "rules/nomenclatura.py", "analysis/diagnosticos.py", "analysis/catalogo.py",
-                             "analysis/sql_lexer.py", "analysis/sql_parser.py", "analysis/odi_parser.py",
+                             "analysis/sql_lexer.py", "analysis/sql_parser.py", "analysis/etl_parser.py",
                              "ingestion/detectors.py", "ingestion/extractors.py")
 # Regra de conformidade × diagnóstico embutido que aponta a mesma ocorrência (além das regras do tipo "builtin").
 SOBREPOSICOES = {"SQL-001": ("DIAG-SQL-005",)}

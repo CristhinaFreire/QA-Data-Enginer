@@ -15,7 +15,7 @@ def agora() -> datetime:
 
 
 # ---------------------------------------------------------------- Domínios
-CATEGORIAS_REGRA = ["oracle", "odi", "sql", "modelagem", "qualidade", "documentacao"]
+CATEGORIAS_REGRA = ["DW", "ETL", "sql", "modelagem", "qualidade", "documentacao"]
 STATUS_REGRA = ["proposta", "em_revisao", "aprovada", "descontinuada"]
 SEVERIDADES = ["critica", "alta", "media", "baixa", "info"]
 CLASSIFICACOES = ["erro_comprovado", "recomendacao", "nao_verificado", "conforme", "nao_conforme"]
@@ -62,12 +62,12 @@ class Artefato(Base):
 
 
 class ObjetoTecnico(Base):
-    """Objeto normalizado extraído de um artefato (tabela, view, mapping ODI etc.)."""
+    """Objeto normalizado extraído de um artefato (tabela, view, mapping ETL etc.)."""
     __tablename__ = "objetos_tecnicos"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     projeto_id: Mapped[int] = mapped_column(ForeignKey("projetos.id", ondelete="CASCADE"), index=True)
     artefato_id: Mapped[int] = mapped_column(ForeignKey("artefatos.id", ondelete="CASCADE"), index=True)
-    plataforma: Mapped[str] = mapped_column(String(20))  # oracle | odi | documento
+    plataforma: Mapped[str] = mapped_column(String(20))  # DW | ETL | documento
     tipo: Mapped[str] = mapped_column(String(40))
     esquema: Mapped[str] = mapped_column(String(128), default="")
     nome: Mapped[str] = mapped_column(String(256), index=True)
@@ -190,7 +190,7 @@ class Importacao(Base):
     __tablename__ = "importacoes"
     __table_args__ = (
         CheckConstraint("modo IN ('novo_projeto', 'projeto_existente')", name="ck_importacoes_modo"),
-        CheckConstraint("fonte IN ('pacote_local', 'jira', 'sharepoint')", name="ck_importacoes_fonte"),
+        CheckConstraint("fonte IN ('pacote_local', 'origem externa', 'diretório externo')", name="ck_importacoes_fonte"),
         CheckConstraint("estado IN ('em_revisao', 'confirmada', 'cancelada', 'expirada', 'falhou')", name="ck_importacoes_estado"),
         CheckConstraint("pacote_tipo IN ('zip', 'pasta')", name="ck_importacoes_pacote"),
         CheckConstraint("estado <> 'confirmada' OR confirmado_em IS NOT NULL", name="ck_importacoes_confirmada"),
@@ -212,8 +212,8 @@ class Importacao(Base):
     pacote_sha256: Mapped[str] = mapped_column(String(64))
     pacote_tamanho: Mapped[int] = mapped_column(Integer, default=0)
     pacote_caminho: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-    ref_jira: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    link_sharepoint: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    ref_origem: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    link_diretorio: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     resumo: Mapped[dict] = mapped_column(JSON, default=dict)
     criado_por: Mapped[str] = mapped_column(String(120), default="")
     criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora)
@@ -281,7 +281,7 @@ class ArtefatoOrigem(Base):
     __table_args__ = (
         UniqueConstraint("artefato_id", name="uq_artefato_origens_artefato"),
         UniqueConstraint("projeto_id", "fonte", "chave_origem", "numero_versao", name="uq_artefato_origens_versao"),
-        CheckConstraint("fonte IN ('pacote_local', 'jira', 'sharepoint')", name="ck_artefato_origens_fonte"),
+        CheckConstraint("fonte IN ('pacote_local', 'origem externa', 'diretório externo')", name="ck_artefato_origens_fonte"),
         CheckConstraint("numero_versao >= 1", name="ck_artefato_origens_numero"),
         CheckConstraint("versao_anterior_id IS NULL OR versao_anterior_id <> id", name="ck_artefato_origens_anterior"),
         Index("ix_artefato_origens_chave", "projeto_id", "fonte", "chave_origem"),
@@ -309,7 +309,7 @@ class ArtefatoOrigem(Base):
 
 # ---------------------------------------------------------------- 0061 — escopo das análises e análise avulsa
 # Tabelas GERENCIADAS POR MIGRAÇÃO (app/migracoes/sql/0061_escopo_analise.sql); mesmo critério das tabelas da 0060.
-FONTES_ESCOPO = ["envio_direto", "pacote_local", "jira", "sharepoint"]
+FONTES_ESCOPO = ["envio_direto", "pacote_local", "origem externa", "diretório externo"]
 
 
 class LoteAvulso(Base):
@@ -332,7 +332,7 @@ class AnaliseArtefato(Base):
     __tablename__ = "analise_artefatos"
     __table_args__ = (
         UniqueConstraint("analise_id", "artefato_id", name="uq_analise_artefatos_item"),
-        CheckConstraint("fonte IN ('envio_direto', 'pacote_local', 'jira', 'sharepoint')", name="ck_analise_artefatos_fonte"),
+        CheckConstraint("fonte IN ('envio_direto', 'pacote_local', 'origem externa', 'diretório externo')", name="ck_analise_artefatos_fonte"),
         Index("ix_analise_artefatos_artefato", "artefato_id"),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -356,7 +356,7 @@ ORIGENS_VINCULO = ["pesquisa", "navegacao", "sugestao", "manual"]
 
 class ProjetoFonte(Base):
     """Vínculo confirmado por uma pessoa entre um projeto do QA e uma fonte externa. ``identificador`` é o id ESTÁVEL
-    da origem (id do projeto/issue no JIRA; ``driveId:itemId`` no SharePoint); rótulo e URL são só exibição."""
+    da origem (id do projeto/issue no origem externa; ``driveId:itemId`` no diretório externo); rótulo e URL são só exibição."""
     __tablename__ = "projeto_fontes"
     __table_args__ = (
         CheckConstraint("tipo IN ('jira_projeto', 'jira_issue', 'sharepoint_pasta')", name="ck_projeto_fontes_tipo"),

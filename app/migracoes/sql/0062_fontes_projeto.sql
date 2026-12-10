@@ -2,9 +2,9 @@
 -- ADITIVA: cria duas tabelas novas; nenhuma tabela, coluna, índice ou gatilho existente é alterado.
 --
 -- projeto_fontes: vínculo CONFIRMADO POR UMA PESSOA entre um projeto do QA Local e uma fonte externa
---   (projeto JIRA, demanda JIRA ou pasta do SharePoint). Um projeto aceita várias fontes de cada tipo.
---   A identidade é o IDENTIFICADOR ESTÁVEL do sistema de origem (id numérico do projeto ou da issue no JIRA;
---   driveId:itemId no SharePoint) — nunca o nome, a chave ou a URL, que ficam só como rótulo de exibição.
+--   (projeto origem externa, demanda origem externa ou pasta do diretório externo). Um projeto aceita várias fontes de cada tipo.
+--   A identidade é o IDENTIFICADOR ESTÁVEL do sistema de origem (id numérico do projeto ou da issue no origem externa;
+--   driveId:itemId no diretório externo) — nunca o nome, a chave ou a URL, que ficam só como rótulo de exibição.
 --   Vínculo removido não é apagado: passa a 'encerrado', com autor, data e motivo. Encerrar um vínculo não toca em
 --   artefatos, versões, importações nem análises.
 -- projeto_fonte_eventos: histórico de associação, alteração e remoção (somente acréscimo).

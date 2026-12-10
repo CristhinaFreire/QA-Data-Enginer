@@ -113,7 +113,7 @@ def _fontes_da_tabela(cat: Catalogo | None, nome: str) -> list[str]:
     for op in cat.operacoes:
         if chave(op["tabela"]) == k and op["operacao"] in ("INSERT", "MERGE"):
             fontes += [chave(t) for t in op.get("le_de", []) if chave(t) != k]
-    for m in cat.odi.get("ODI_MAPPING", {}).values():
+    for m in cat.ETL.get("ETL_MAPPING", {}).values():
         if chave(m["detalhes"].get("alvo", "")) == k:
             fontes += [chave(f) for f in m["detalhes"].get("fontes", [])]
     return list(OrderedDict.fromkeys(fontes))
@@ -124,7 +124,7 @@ def _carregado_por(cat: Catalogo | None, nome: str) -> list[str]:
         return []
     k = chave(nome)
     via = [op["origem"] for op in cat.operacoes if chave(op["tabela"]) == k and op["operacao"] in ("INSERT", "MERGE", "UPDATE")]
-    via += [f"mapping {m['nome']}" for m in cat.odi.get("ODI_MAPPING", {}).values() if chave(m["detalhes"].get("alvo", "")) == k]
+    via += [f"mapping {m['nome']}" for m in cat.ETL.get("ETL_MAPPING", {}).values() if chave(m["detalhes"].get("alvo", "")) == k]
     return list(OrderedDict.fromkeys(via))
 
 
@@ -190,13 +190,13 @@ def analisar_fatos(cat: Catalogo | None, doc: dict | None) -> tuple[list[Fato], 
 
 
 # ---------------------------------------------------------------- construção
-# Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (skills/qa_local-oracle-odi/SKILL.md)
+# Padrão de Nomenclatura · ETL e DW — proposta v0.1 (skills/qa_local-DW-ETL/SKILL.md)
 PADRAO_NOMES_PROPOSTO = {
     "Fato": "FAT_<NOME> ou FAT_<ASSUNTO>_<NOME>",
     "Dimensão": "DIM_<NOME> ou DIM_<ASSUNTO>_<NOME>",
     "Staging/ODS": "ODS_<TABELA>; temporária <NOME>_TMP",
     "View": "<NOME>_VW; no DDA_SSBI SSBI_<DIM ou FAT>_<NOME>_VW",
-    "Mapping ODI": "MAP_<DIM ou FAT>_<TABELA DE DESTINO>",
+    "Mapping ETL": "MAP_<DIM ou FAT>_<TABELA DE DESTINO>",
     "Programa PL/SQL": "<NOME>_PRC, <NOME>_FNC, BI_<ASSUNTO>_PCK",
     "Chave da dimensão": "ID",
     "Chave da dimensão na fato": "D<SIGLA>_ID; data DT_ID",
@@ -216,13 +216,13 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
     arts = ctx.compartilhado.get("artefatos", [])
     achados = qa.get("achados", [])
     tem_tec = bool(qa.get("tem_tecnico"))
-    tem_odi = bool(cat and cat.todos_odi())
+    tem_etl = bool(cat and cat.todos_etl())
     fatos, dims = analisar_fatos(cat, doc)
     imagens: dict[str, bytes] = {}
     pontos: list[tuple[str, str]] = []
 
-    carga = bool(cat and (cat.operacoes or tem_odi)) or any(
-        o["tipo"] in ("MAPPING_ODI", "PACKAGE", "PROCEDURE") for o in doc.get("objetos", [])) or bool(doc.get("fluxo"))
+    carga = bool(cat and (cat.operacoes or tem_etl)) or any(
+        o["tipo"] in ("MAPPING_ETL", "PACKAGE", "PROCEDURE") for o in doc.get("objetos", [])) or bool(doc.get("fluxo"))
     tipo_doc = "Modelo de Carga do B.I." if carga or not fatos else "Modelo Dimensional do B.I."
     # análise identificada por quem executou (análise avulsa): o documento leva o nome da análise, não o do agrupamento técnico
     nome_produto = ctx.compartilhado.get("nome_da_analise") or p.nome
@@ -248,7 +248,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
     origens_tec = []
     if cat:
         escritas = {chave(op["tabela"]) for op in cat.operacoes}
-        escritas |= {chave(m["detalhes"].get("alvo", "")) for m in cat.odi.get("ODI_MAPPING", {}).values()}
+        escritas |= {chave(m["detalhes"].get("alvo", "")) for m in cat.ETL.get("ETL_MAPPING", {}).values()}
         lidas = [chave(e["origem"]) for e in ctx.compartilhado.get("linhagem", [])]
         origens_tec = [n for n in OrderedDict.fromkeys(lidas) if n not in escritas]
     sist_origem = [x["nome"] for x in doc.get("sistemas", []) if "origem" in x["papeis"]]
@@ -263,8 +263,8 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
         escopo_partes.append(f"fatos {_lista([f.nome for f in fatos], limite=6)}")
     if dims:
         escopo_partes.append(f"dimensões {_lista([d['nome'] for d in dims], limite=6)}")
-    if tem_odi:
-        escopo_partes.append(f"carga ODI ({len(cat.odi.get('ODI_MAPPING', {}))} mapping(s), {len(cat.odi.get('ODI_PACKAGE', {}))} package(s))")
+    if tem_etl:
+        escopo_partes.append(f"carga ETL ({len(cat.ETL.get('ETL_MAPPING', {}))} mapping(s), {len(cat.ETL.get('ETL_PACKAGE', {}))} package(s))")
     elif cat and cat.programas:
         escopo_partes.append(f"carga PL/SQL ({len(cat.programas)} programa(s))")
     ficha = [
@@ -293,7 +293,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
                            f"{len(doc.get('requisitos', []))} requisito(s); as regras estão detalhadas na seção de regras de transformação."))
     if not tem_tec:
         s1.blocos.append(P("**Documento preliminar:** elaborado apenas a partir de documentos de contexto. Estruturas, chaves e "
-                           "fluxos ainda não foram confirmados por SQL/DDL, XML ODI ou consulta Oracle."))
+                           "fluxos ainda não foram confirmados por SQL/DDL, XML ETL ou consulta DW."))
     secoes.append(s1)
 
     # ---------------- 2. Fluxo da carga
@@ -307,14 +307,14 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
         linhas_fluxo.append(["Staging/ODS", _lista(esquemas(stg), A_CONFIRMAR), _lista(stg), "DDL"])
     meios = []
     if cat:
-        meios += [f"mapping {m}" for m in (x["nome"] for x in cat.odi.get("ODI_MAPPING", {}).values())]
-        meios += [f"package {x['nome']}" for x in cat.odi.get("ODI_PACKAGE", {}).values()]
+        meios += [f"mapping {m}" for m in (x["nome"] for x in cat.ETL.get("ETL_MAPPING", {}).values())]
+        meios += [f"package {x['nome']}" for x in cat.ETL.get("ETL_PACKAGE", {}).values()]
         meios += [f"{x['tipo'].lower()} {x['nome']}" for x in cat.programas.values() if x["tipo"] != "ANONYMOUS BLOCK"]
-    meios_doc = [o["nome"] for o in doc.get("objetos", []) if o["tipo"] in ("MAPPING_ODI", "PACKAGE", "PROCEDURE")
-                 and not (cat and (chave(o["nome"]) in cat.programas or any(chave(o["nome"]) in g for g in cat.odi.values())))]
+    meios_doc = [o["nome"] for o in doc.get("objetos", []) if o["tipo"] in ("MAPPING_ETL", "PACKAGE", "PROCEDURE")
+                 and not (cat and (chave(o["nome"]) in cat.programas or any(chave(o["nome"]) in g for g in cat.ETL.values())))]
     if meios or meios_doc:
-        linhas_fluxo.append(["Carga", "ODI" if (tem_odi or any(o.startswith("MAP_") for o in meios_doc)) else "PL/SQL",
-                             _lista(meios + [f"{n} (citado)" for n in meios_doc], limite=8), "XML ODI / SQL" if meios else "documentação"])
+        linhas_fluxo.append(["Carga", "ETL" if (tem_etl or any(o.startswith("MAP_") for o in meios_doc)) else "PL/SQL",
+                             _lista(meios + [f"{n} (citado)" for n in meios_doc], limite=8), "XML ETL / SQL" if meios else "documentação"])
     if destinos or sist_destino:
         linhas_fluxo.append(["Destino", _lista(esquemas(destinos, "destino"), A_CONFIRMAR), _lista(destinos or sist_destino, limite=10),
                              "DDL" if any(not f.so_documento for f in fatos) or (cat and any(d["tipo"] == "do projeto" for d in dims)) else "documentação"])
@@ -331,7 +331,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
         s2.blocos.append(T(["Etapa", "Banco e schema", "Conteúdo", "Evidência"], linhas_fluxo, [1, 1.3, 3.6, 1.3]))
     else:
         s2.blocos.append(P("Os artefatos não descrevem origem, carga nem destino."))
-        pontos.append(("Fluxo da carga (origem, carga, destino, consumo)", "descrever o fluxo ou enviar SQL/XML ODI"))
+        pontos.append(("Fluxo da carga (origem, carga, destino, consumo)", "descrever o fluxo ou enviar SQL/XML ETL"))
     lin = ctx.compartilhado.get("linhagem", []) or [{"origem": a["origem"], "destino": a["destino"], "via": a["via"]} for a in doc.get("arestas", [])]
     if lin:
         s2.blocos.append(P("Dependências identificadas:"))
@@ -344,7 +344,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
     todos_tab = list(cat.tabelas) if cat else [o["nome"] for o in doc.get("objetos", []) if o["tipo"] == "TABELA"]
     for rot, nomes in (("Fato", [f.nome for f in fatos]), ("Dimensão", [d["nome"] for d in dims if d["tipo"] != "externa (fora do projeto)"]),
                        ("Staging/ODS", [n for n in todos_tab if n.startswith(("STG_", "ODS_"))]),
-                       ("View", views), ("Mapping ODI", [m["nome"] for m in (cat.odi.get("ODI_MAPPING", {}).values() if cat else [])]),
+                       ("View", views), ("Mapping ETL", [m["nome"] for m in (cat.ETL.get("ETL_MAPPING", {}).values() if cat else [])]),
                        ("Programa PL/SQL", [x["nome"] for x in (cat.programas.values() if cat else []) if x["tipo"] != "ANONYMOUS BLOCK"])):
         if nomes:
             cont = Counter(_prefixo(n) for n in nomes)
@@ -371,7 +371,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
             linha.append(PADRAO_NOMES_PROPOSTO.get(linha[0], "—"))
         s3.blocos.append(T(["Item", "Padrão observado", "Ocorrência", "Padrão proposto v0.1 (só objetos novos)"], obs, [1.8, 2.4, 1.6, 2.6]))
         s3.blocos.append(P("Convenções **observadas** nos artefatos deste projeto, comparadas com o Padrão de Nomenclatura · "
-                           "ODI e Oracle (proposta v0.1, 14/11/2026), que vale para objetos novos. Nenhum dos dois é padrão oficial. "
+                           "ETL e DW (proposta v0.1, 14/11/2026), que vale para objetos novos. Nenhum dos dois é padrão oficial. "
                            + ("Os padrões oficiais aprovados aplicáveis estão na tabela seguinte." if aprovadas else
                               "Ainda não há padrões oficiais aprovados no catálogo de Gestão de Padrões.")))
     if aprovadas:
@@ -404,7 +404,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
             sub = Secao(f.nome)
             if f.so_documento:
                 sub.blocos.append(P(f"Fato {f.evidencia}. Estrutura, grão, chaves e medidas não foram confirmados: nenhum DDL foi enviado."))
-                pontos.append((f"Estrutura da {f.nome} (grão, chaves e medidas)", "enviar o DDL ou confirmar via consulta Oracle"))
+                pontos.append((f"Estrutura da {f.nome} (grão, chaves e medidas)", "enviar o DDL ou confirmar via consulta DW"))
                 s5.subsecoes.append(sub)
                 continue
             if f.dimensoes:
@@ -429,7 +429,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
             if f.grao.startswith(A_CONFIRMAR):
                 pontos.append((f"Grão da {f.nome}", "declarar a chave primária ou documentar o grão"))
             if f.fonte == A_CONFIRMAR:
-                pontos.append((f"Fonte da {f.nome}", "enviar o SQL de carga ou o XML ODI do mapping"))
+                pontos.append((f"Fonte da {f.nome}", "enviar o SQL de carga ou o XML ETL do mapping"))
             sub.blocos.append(P(f"Fonte da definição: `{f.evidencia}`."))
             s5.subsecoes.append(sub)
         secoes.append(s5)
@@ -443,12 +443,12 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
             if d["tipo"].startswith("externa"):
                 pontos.append((f"{d['nome']} é referenciada e não está no projeto", "confirmar se é dimensão corporativa existente e a coluna de ligação"))
             elif d["tipo"] == "citada na documentação":
-                pontos.append((f"Estrutura da {d['nome']}", "enviar o DDL ou confirmar via consulta Oracle"))
+                pontos.append((f"Estrutura da {d['nome']}", "enviar o DDL ou confirmar via consulta DW"))
         secoes.append(s6)
 
     # ---------------- 7. Ordem da carga
     s7 = Secao("Ordem da carga")
-    fluxos = ctx.compartilhado.get("fluxos_odi", [])
+    fluxos = ctx.compartilhado.get("fluxos_etl", [])
     if fluxos:
         for fl in fluxos:
             s7.blocos.append(P(f"Package `{fl['package']}`" + ("" if fl["trata_falha"] else " (sem caminho de falha/KO identificado)") + ":"))
@@ -470,21 +470,21 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
             pontos.append(("Ordem e agendamento da carga", "confirmar a sequência deduzida e o agendamento/package responsável"))
     elif doc.get("fluxo"):
         s7.blocos.append(L([x["texto"] for x in doc["fluxo"]]))
-        s7.blocos.append(P("Ordem conforme a documentação; não confirmada por XML ODI."))
+        s7.blocos.append(P("Ordem conforme a documentação; não confirmada por XML ETL."))
     per = doc.get("carga", {}).get("periodicidade") if doc else None
     if per:
         s7.blocos.append(P(f"Periodicidade informada: {', '.join(per)}."))
     if s7.blocos:
         secoes.append(s7)
     else:
-        pontos.append(("Ordem da carga e agendamento", "enviar o XML ODI do package ou descrever a sequência"))
+        pontos.append(("Ordem da carga e agendamento", "enviar o XML ETL do package ou descrever a sequência"))
 
     # ---------------- 8. Regras de transformação
     s8 = Secao("Regras de transformação")
     regras_lin = [[f"{r['id']}: {r['texto']}", r.get("fonte", "documentação")] for r in doc.get("regras", [])]
     regras_lin += [[t["texto"], t.get("fonte", "documentação")] for t in doc.get("transformacoes", [])]
     if cat:
-        for m in cat.odi.get("ODI_MAPPING", {}).values():
+        for m in cat.ETL.get("ETL_MAPPING", {}).values():
             for c in m["detalhes"].get("componentes", []):
                 if c.get("expressao"):
                     regras_lin.append([f"{c['tipo'].title()} {c['nome']}: {c['expressao']}", f"mapping {m['nome']}"])
@@ -496,7 +496,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
     if regras_lin:
         s8.blocos.append(T(["Regra", "Onde"], regras_lin[:60], [5, 2.4]))
         if doc.get("regras") and not tem_tec:
-            s8.blocos.append(P("Regras extraídas da documentação; a implementação ainda não foi verificada em SQL ou XML ODI."))
+            s8.blocos.append(P("Regras extraídas da documentação; a implementação ainda não foi verificada em SQL ou XML ETL."))
         secoes.append(s8)
     else:
         pontos.append(("Regras de negócio e transformações", "documentar as regras aplicadas na carga"))
@@ -521,7 +521,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
         for v in qa.get("verificacoes", []):
             if v["situacao"] != "aplicada":
                 aguardando.setdefault(v.get("requer") or "artefato técnico", []).append(v["titulo"])
-        s9.blocos.append(P("Nenhuma validação técnica foi executada: o projeto não tem SQL/DDL nem XML ODI. "
+        s9.blocos.append(P("Nenhuma validação técnica foi executada: o projeto não tem SQL/DDL nem XML ETL. "
                            "Nenhuma carga foi reprovada e nenhuma conformidade técnica foi declarada."))
         if aguardando:
             s9.blocos.append(T(["Requer", "Validações aguardando"], [[k, _lista(v, limite=8)] for k, v in aguardando.items()], [2.4, 5.6]))
@@ -567,8 +567,8 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
             pontos.append((f"{a['titulo']} ({a.get('objeto') or '—'})", a.get("recomendacao") or "corrigir"))
         elif a["codigo"] == "DIAG-DOC-001" and a["classificacao"] == "nao_verificado":
             pontos.append((f"{a['objeto']} citado na documentação e não encontrado nos scripts", "anexar a definição ou corrigir a documentação"))
-        elif a["codigo"] == "DIAG-ODI-006":
-            pontos.append((a["titulo"], "confirmar o datastore alvo no ODI Studio"))
+        elif a["codigo"] == "DIAG-ETL-006":
+            pontos.append((a["titulo"], "confirmar o datastore alvo no ETL Studio"))
         elif a["codigo"].startswith("DOC-CONS"):
             pontos.append((a["titulo"], "alinhar a documentação com os responsáveis"))
     for c in doc.get("completude", []):
@@ -595,7 +595,7 @@ def construir(ctx, aprovadas: list | None = None) -> DocumentoTecnico:
     if cat:
         outras = [t for k, t in cat.tabelas.items() if not eh_fato(k) and not eh_dim(k)]
         if outras or cat.programas or cat.views:
-            bx = Secao("Anexo B – Demais objetos Oracle")
+            bx = Secao("Anexo B – Demais objetos DW")
             if outras:
                 bx.blocos.append(T(["Tabela", "Colunas", "Chave primária", "Fonte"],
                                    [[t["nome"], str(len(t["colunas"])), _lista(next((c["colunas"] for c in t["constraints"] if c["tipo"] == "PK"), []), "não declarada"), cat.local(t)] for t in outras],

@@ -1,4 +1,4 @@
-"""Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local.
+"""Padrão de Nomenclatura · ETL e DW — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local.
 
 Implementa o tipo de verificação `nomenclatura_padrao`: cada regra do catálogo aponta um `criterio`
 deste módulo. Princípios (ver ARQUITETURA.md, seção 5):
@@ -6,9 +6,9 @@ deste módulo. Princípios (ver ARQUITETURA.md, seção 5):
 - A fonte normativa é só o documento acima (FONTE). Exemplos do documento são evidência; nada aqui
   cria convenção nova. Pontos ambíguos ficam em PENDENCIAS, com o texto original, e são avaliados
   apenas parcialmente (estado `indeterminado`), nunca resolvidos por suposição.
-- O documento vale para objetos NOVOS no ODI e nos schemas DDA_BI, DDA_BIDW, DDA_IIF e DDA_SSBI.
+- O documento vale para objetos NOVOS no ETL e nos schemas DDA_BI, DDA_BIDW, DDA_IIF e DDA_SSBI.
   A novidade e a função dos objetos vêm de evidência: declaração de escopo (`nomenclatura_qa` em um
-  YAML/JSON do projeto), data de criação do ODI com data de corte declarada, ou metadados do DDL/XML.
+  YAML/JSON do projeto), data de criação do ETL com data de corte declarada, ou metadados do DDL/XML.
   Sem evidência, a aplicabilidade é `indeterminado` — nunca divergência presumida.
 - Cada objeto avaliado termina em um de quatro estados: conforme, divergente, inaplicavel, indeterminado.
 """
@@ -23,7 +23,7 @@ import yaml
 
 FONTE = {
     "id": "PNOM-0.1",
-    "documento": "Padrão de Nomenclatura · ODI e Oracle — Proposta de padrão de nomes para objetos novos",
+    "documento": "Padrão de Nomenclatura · ETL e DW — Proposta de padrão de nomes para objetos novos",
     "versao": "0.1 · 14/11/2026",
     "autoria": "Equipe Engenharia de Dados — Local",
     "arquivo": "Padrao_Nomenclatura_Proposta.docx",
@@ -34,7 +34,7 @@ CHAVE_DECLARACAO = "nomenclatura_qa"
 
 # Pendências: texto original do documento (ou dos exemplos) + decisão necessária. Não são regras.
 PENDENCIAS: dict[str, dict] = {
-    "PEND-01": {"ref": "Seção 10, item 1", "texto_original": "O que significa o sufixo _S nas tabelas ODS (ex.: ODS_FCFO_S)? São 68 tabelas criadas em nov/2022, com as mesmas colunas da ODS base e sem uso em mapping, procedure ODI ou PL/SQL. Até a confirmação, não criar tabelas novas com _S.",
+    "PEND-01": {"ref": "Seção 10, item 1", "texto_original": "O que significa o sufixo _S nas tabelas ODS (ex.: ODS_FCFO_S)? São 68 tabelas criadas em nov/2022, com as mesmas colunas da ODS base e sem uso em mapping, procedure ETL ou PL/SQL. Até a confirmação, não criar tabelas novas com _S.",
                 "decisao": "Significado do sufixo _S. Até lá vale só a restrição provisória para ODS novas (ORA-NOM-012)."},
     "PEND-02": {"ref": "Seções 4 e 10, item 2", "texto_original": "Tabelas de API externa vão para o ODS (ODS_<SISTEMA>_<NOME>, como proposto) ou para o DDA_IIF? A confirmar com a infraestrutura.",
                 "decisao": "Localização (ODS ou DDA_IIF) das tabelas de API externa. O formato ODS_<SISTEMA>_<NOME> é avaliado; o schema não."},
@@ -64,12 +64,12 @@ PENDENCIAS: dict[str, dict] = {
                 "decisao": "Quais colunas de vigência saem da ODS delta. A comparação exige declaração das colunas de vigência."},
     "PEND-15": {"ref": "Seção 5", "texto_original": "DT_CARGA, DT_INI_VIG, DT_FIM_VIG, FLAG_ATUAL (uso) / Chave de data na fato: DT_ID; se houver mais de uma, DDT_<NOME>_ID.",
                 "decisao": "Colunas de controle são obrigatórias ou só padronizadas quando presentes? Com várias chaves de data, todas viram DDT_<NOME>_ID ou uma permanece DT_ID?"},
-    "PEND-16": {"ref": "Seções 3, 6 e 9", "texto_original": "Sigla curta e única / Índice <SIGLA>_<COLUNA>_I / Package ODI PKG_<CAMADA>_<NOME>.",
-                "decisao": "Comprimento da sigla, domínio da unicidade, índices multicoluna, várias constraints do mesmo tipo e lista de camadas ODI."},
+    "PEND-16": {"ref": "Seções 3, 6 e 9", "texto_original": "Sigla curta e única / Índice <SIGLA>_<COLUNA>_I / Package ETL PKG_<CAMADA>_<NOME>.",
+                "decisao": "Comprimento da sigla, domínio da unicidade, índices multicoluna, várias constraints do mesmo tipo e lista de camadas ETL."},
     "PEND-17": {"ref": "Seção 2", "texto_original": "Sem cópia, backup, teste, data ou nome de pessoa / Objeto temporário de desenvolvimento é apagado ao final.",
                 "decisao": "Critério operacional para nomes de pessoa, datas e o 'final' do desenvolvimento; relação entre nomes de teste e temporários."},
-    "PEND-18": {"ref": "Escopo (cabeçalho)", "texto_original": "Vale para: objetos novos em ODI e nos schemas DDA_BI, DDA_BIDW, DDA_IIF e DDA_SSBI. Objetos existentes não precisam ser renomeados.",
-                "decisao": "Procedimento oficial para determinar que um objeto é novo. A plataforma usa declaração de escopo ou data de criação do ODI."},
+    "PEND-18": {"ref": "Escopo (cabeçalho)", "texto_original": "Vale para: objetos novos em ETL e nos schemas DDA_BI, DDA_BIDW, DDA_IIF e DDA_SSBI. Objetos existentes não precisam ser renomeados.",
+                "decisao": "Procedimento oficial para determinar que um objeto é novo. A plataforma usa declaração de escopo ou data de criação do ETL."},
 }
 
 FUNCOES_TABELA = {"dimensao", "fato", "ods", "ods_delta", "ods_api", "integracao", "temporaria", "auxiliar", "apoio_bi", "log"}
@@ -208,7 +208,7 @@ MODELO_DECLARACAO = """# Declaração de escopo e metadados de nomenclatura — 
 nomenclatura_qa:
   escopo:
     schema_padrao: DDA_BIDW            # schema dos objetos sem schema no DDL
-    data_corte_criacao: "2026-11-14"   # objetos ODI criados a partir desta data são tratados como novos
+    data_corte_criacao: "2026-11-14"   # objetos ETL criados a partir desta data são tratados como novos
     artefatos_novos: [ddl_abastecimento.sql]   # todos os objetos destes arquivos são novos
     artefatos_existentes: [ajuste_dim_situacao.sql]   # arquivos só com alterações de objetos que já existiam
     objetos_novos: [FAT_GESAD_ABASTECIMENTO]
@@ -249,7 +249,7 @@ nomenclatura_qa:
 class Item:
     tipo: str
     nome: str
-    tecnologia: str            # oracle | odi
+    tecnologia: str            # DW | ETL
     artefato_id: int | None = None
     artefato_nome: str = ""
     linha: int | None = None
@@ -291,27 +291,27 @@ def itens_tecnicos(ctx: Contexto) -> list[Item]:
         return out
     for t in cat.tabelas.values():
         base = dict(artefato_id=t["artefato_id"], artefato_nome=ctx.nome_art(t["artefato_id"]), linha=t["linha"], esquema=t.get("esquema") or "")
-        out.append(Item("TABLE", t["nome"], "oracle", dados={"colunas": t["colunas"], "constraints": t["constraints"],
+        out.append(Item("TABLE", t["nome"], "DW", dados={"colunas": t["colunas"], "constraints": t["constraints"],
                                                                "detalhes": t.get("detalhes", {})}, **base))
         for c in t["colunas"].values():
-            out.append(Item("COLUMN", c["nome"], "oracle", tabela=t["nome"], dados={"coluna": c}, **base))
+            out.append(Item("COLUMN", c["nome"], "DW", tabela=t["nome"], dados={"coluna": c}, **base))
         for c in t["constraints"]:
             b2 = {**base, "artefato_id": c.get("artefato_id", t["artefato_id"]), "linha": c.get("linha", t["linha"])}
-            out.append(Item("CONSTRAINT", c.get("nome") or "", "oracle", tabela=t["nome"], dados={"constraint": c}, **b2))
+            out.append(Item("CONSTRAINT", c.get("nome") or "", "DW", tabela=t["nome"], dados={"constraint": c}, **b2))
     for col, tipo in ((cat.views, None), (cat.indices, "INDEX"), (cat.sequencias, "SEQUENCE"), (cat.programas, None)):
         for o in col.values():
             if o["tipo"] == "ANONYMOUS BLOCK":
                 continue
             base = dict(artefato_id=o["artefato_id"], artefato_nome=ctx.nome_art(o["artefato_id"]), linha=o["linha"], esquema=o.get("esquema") or "")
-            out.append(Item(tipo or o["tipo"], o["nome"], "oracle", tabela=(o.get("detalhes") or {}).get("tabela", ""),
+            out.append(Item(tipo or o["tipo"], o["nome"], "DW", tabela=(o.get("detalhes") or {}).get("tabela", ""),
                             dados={"detalhes": o.get("detalhes") or {}}, **base))
             for dcl in (o.get("detalhes") or {}).get("declaracoes", []):
-                out.append(Item("PLSQL_" + dcl["tipo"].upper(), dcl["nome"], "oracle", artefato_id=o["artefato_id"],
+                out.append(Item("PLSQL_" + dcl["tipo"].upper(), dcl["nome"], "DW", artefato_id=o["artefato_id"],
                                 artefato_nome=base["artefato_nome"], linha=dcl.get("linha"), esquema=base["esquema"],
                                 tabela=o["nome"], dados={"programa": o["nome"]}))
-    for tipo, grupo in cat.odi.items():
+    for tipo, grupo in cat.ETL.items():
         for o in grupo.values():
-            out.append(Item(tipo, o["nome"], "odi", artefato_id=o["artefato_id"], artefato_nome=ctx.nome_art(o["artefato_id"]),
+            out.append(Item(tipo, o["nome"], "ETL", artefato_id=o["artefato_id"], artefato_nome=ctx.nome_art(o["artefato_id"]),
                             linha=o.get("linha"), dados={"detalhes": o.get("detalhes") or {}}))
     return out
 
@@ -337,7 +337,7 @@ def aplicabilidade(it: Item, ctx: Contexto) -> tuple[str, str]:
     d = ctx.declaracao
     motivos = []
     estado = "aplicavel"
-    if it.tecnologia == "oracle":
+    if it.tecnologia == "DW":
         dono = d.objeto(it.tabela) if it.tabela else {}
         esq = (it.esquema or d.objeto(it.nome).get("schema") or dono.get("schema") or d.schema_padrao or "").upper()
         if esq and esq not in ESCOPO_SCHEMAS:
@@ -345,7 +345,7 @@ def aplicabilidade(it: Item, ctx: Contexto) -> tuple[str, str]:
         if not esq:
             estado, motivos = "indeterminado", ["schema não informado no DDL nem declarado (schema_padrao)"]
     novo = novidade_item(it, d)
-    if novo is None and it.tecnologia == "odi" and d.data_corte:
+    if novo is None and it.tecnologia == "ETL" and d.data_corte:
         criado = str(it.dados.get("detalhes", {}).get("criado_em") or "")[:10]
         try:
             novo = date.fromisoformat(criado) >= d.data_corte if criado else None
@@ -379,8 +379,8 @@ def _sigla(nome: str, ctx: Contexto) -> str:
 RX_TECNICO = re.compile(r"^[A-Z0-9_]+$")
 
 
-# KMs (em geral fornecidos pela Oracle) e datastores (espelho de tabelas, avaliadas como TABLE) ficam fora das regras gerais
-FORA_REGRAS_GERAIS = {"VIEW_COLUMN", "PLSQL_VARIAVEL", "PLSQL_PARAMETRO", "ODI_KM", "ODI_DATASTORE"}
+# KMs (em geral fornecidos pela DW) e datastores (espelho de tabelas, avaliadas como TABLE) ficam fora das regras gerais
+FORA_REGRAS_GERAIS = {"VIEW_COLUMN", "PLSQL_VARIAVEL", "PLSQL_PARAMETRO", "ETL_KM", "ETL_DATASTORE"}
 
 
 def c_geral_caixa(it: Item, ctx: Contexto, p: dict) -> Resultado | None:
@@ -570,10 +570,10 @@ def c_ods_delta(it: Item, ctx: Contexto, p: dict) -> Resultado | None:
         if estado == "conforme":
             partes.append(f"colunas iguais às de {base} sem as de vigência")
     # mapping
-    maps = [m for m in (cat.odi.get("ODI_MAPPING", {}).values() if cat else []) if _k(m["detalhes"].get("alvo", "")) == n]
-    if not (cat and cat.todos_odi()):
+    maps = [m for m in (cat.ETL.get("ETL_MAPPING", {}).values() if cat else []) if _k(m["detalhes"].get("alvo", "")) == n]
+    if not (cat and cat.todos_etl()):
         estado = "indeterminado" if estado == "conforme" else estado
-        motivos.append("export ODI não enviado"); requer.append(f"XML ODI com o mapping MAP_ODS_{base[4:]}_MINUS")
+        motivos.append("export ETL não enviado"); requer.append(f"XML ETL com o mapping MAP_ODS_{base[4:]}_MINUS")
     elif not maps:
         estado = "indeterminado" if estado == "conforme" else estado
         motivos.append("nenhum mapping do export carrega a tabela")
@@ -738,9 +738,9 @@ def c_constraint_explicita(it: Item, ctx: Contexto, p: dict) -> Resultado | None
     tipo = {"CHECK": "CK"}.get(c["tipo"], c["tipo"])
     if not it.nome:
         cols = ", ".join(c.get("colunas", [])) or c.get("expressao", "")[:40]
-        return _r(it, "divergente", f"{it.tabela}: {tipo}({cols}) sem nome no DDL — o Oracle gera SYS_C... (seção 6)")
+        return _r(it, "divergente", f"{it.tabela}: {tipo}({cols}) sem nome no DDL — o DW gera SYS_C... (seção 6)")
     if it.nome.upper().startswith("SYS_C"):
-        return _r(it, "divergente", f"{it.rotulo}: nome no formato gerado pelo Oracle (SYS_C...), registrado no DDL/inventário")
+        return _r(it, "divergente", f"{it.rotulo}: nome no formato gerado pelo DW (SYS_C...), registrado no DDL/inventário")
     return _r(it, "conforme", f"{it.rotulo}: nome explícito")
 
 
@@ -820,12 +820,12 @@ PROGRAMAS = {"PACKAGE": (r"BI_[A-Z0-9_]+_PCK", "BI_<ASSUNTO>_PCK"), "PACKAGE BOD
 
 def c_programa_oracle(it: Item, ctx: Contexto, p: dict) -> Resultado | None:
     alvos = p.get("tipos") or list(PROGRAMAS)
-    if it.tecnologia != "oracle" or it.tipo not in alvos:
+    if it.tecnologia != "DW" or it.tipo not in alvos:
         return None
     rx, esp = PROGRAMAS[it.tipo]
     n = it.nome.upper()
     return (_r(it, "conforme", f"{it.tipo} {n}: {esp}") if re.fullmatch(rx, n)
-            else _r(it, "divergente", f"{it.tipo} {n}: no Oracle deveria seguir {esp} (seção 7)"))
+            else _r(it, "divergente", f"{it.tipo} {n}: no DW deveria seguir {esp} (seção 7)"))
 
 
 def c_plsql_identificador(it: Item, ctx: Contexto, p: dict) -> Resultado | None:
@@ -936,10 +936,10 @@ def itens_ssbi(ctx: Contexto) -> list[Item]:
         if incompleta and colunas:
             colunas = colunas[:-1]                            # a última coluna lida de um texto cortado pode estar truncada
         for col in colunas:
-            out.append(Item("VIEW_COLUMN", col["nome"] or f"(expressão sem alias: {col['expressao'][:40]})", "oracle",
+            out.append(Item("VIEW_COLUMN", col["nome"] or f"(expressão sem alias: {col['expressao'][:40]})", "DW",
                             dados={"coluna": col, "view": it.nome, "view_incompleta": incompleta}, **base))
         if incompleta:                                        # registro explícito do que NÃO foi avaliado
-            out.append(Item("VIEW_COLUMN", "(colunas além do trecho disponível)", "oracle",
+            out.append(Item("VIEW_COLUMN", "(colunas além do trecho disponível)", "DW",
                             dados={"coluna": {"nome": "", "origem": "", "expressao": ""}, "view": it.nome, "view_incompleta": True,
                                    "marcador_incompleto": True}, **base))
     return out
@@ -1036,9 +1036,9 @@ def c_ssbi_uso(it: Item, ctx: Contexto, p: dict) -> Resultado | None:
               requer=f"ssbi.{it.tabela}.colunas_usadas / colunas_nao_usadas")
 
 
-# ---------------------------------------------------------------- ODI
-def c_odi_projeto(it, ctx, p):
-    if it.tipo != "ODI_PROJECT":
+# ---------------------------------------------------------------- ETL
+def c_etl_projeto(it, ctx, p):
+    if it.tipo != "ETL_PROJECT":
         return None
     n = it.nome
     if re.fullmatch(r"PRJ_(BI|INTEGRACAO|REPLICACAO)_[A-Z0-9_]+", n):
@@ -1049,8 +1049,8 @@ def c_odi_projeto(it, ctx, p):
     return _r(it, "divergente", f"{n}: projeto deveria seguir PRJ_<BI, INTEGRACAO ou REPLICACAO>_<ASSUNTO> (seção 9)")
 
 
-def c_odi_mapping(it, ctx, p):
-    if it.tipo not in ("ODI_MAPPING", "ODI_INTERFACE"):
+def c_etl_mapping(it, ctx, p):
+    if it.tipo not in ("ETL_MAPPING", "ETL_INTERFACE"):
         return None
     n = it.nome
     meta = ctx.declaracao.objeto(n)
@@ -1084,7 +1084,7 @@ def c_odi_mapping(it, ctx, p):
               requer="objetos.<MAPPING>.tipo_mapping ou destino no export", parcial="prefixo conferido")
 
 
-def _odi_simples(tipo, rx, esp, sec="9"):
+def _etl_simples(tipo, rx, esp, sec="9"):
     def f(it, ctx, p):
         if it.tipo != tipo:
             return None
@@ -1093,17 +1093,17 @@ def _odi_simples(tipo, rx, esp, sec="9"):
     return f
 
 
-def c_odi_package(it, ctx, p):
-    if it.tipo != "ODI_PACKAGE":
+def c_etl_package(it, ctx, p):
+    if it.tipo != "ETL_PACKAGE":
         return None
     n = it.nome
     if re.fullmatch(r"PKG_[A-Z0-9]+_[A-Z0-9_]+", n):
         return _r(it, "conforme", f"{n}: PKG_<CAMADA>_<NOME>", parcial="valores de <CAMADA> não listados no documento", pend=["PEND-16"])
-    return _r(it, "divergente", f"{n}: package ODI deveria seguir PKG_<CAMADA>_<NOME> (seção 9)")
+    return _r(it, "divergente", f"{n}: package ETL deveria seguir PKG_<CAMADA>_<NOME> (seção 9)")
 
 
-def c_odi_modelo(it, ctx, p):
-    if it.tipo != "ODI_MODEL":
+def c_etl_modelo(it, ctx, p):
+    if it.tipo != "ETL_MODEL":
         return None
     n = it.nome
     esq = str(it.dados.get("detalhes", {}).get("campos", {}).get("LschemaName") or "").upper()
@@ -1115,8 +1115,8 @@ def c_odi_modelo(it, ctx, p):
     return _r(it, "indeterminado", f"{n}: prefixo MOD_ conferido", motivo="schema do modelo não informado no export", parcial="prefixo conferido")
 
 
-def c_odi_pasta(it, ctx, p):
-    if it.tipo != "ODI_FOLDER":
+def c_etl_pasta(it, ctx, p):
+    if it.tipo != "ETL_FOLDER":
         return None
     if it.nome.strip().lower() in ("primeira pasta", "first folder"):
         return _r(it, "divergente", f"{it.nome}: pasta deve ter o nome do assunto, sem 'Primeira Pasta' (seção 9)")
@@ -1132,12 +1132,12 @@ CRITERIOS = {
     "view_nome": c_view_nome, "view_ssbi_nome": c_view_ssbi_nome, "programa_oracle": c_programa_oracle,
     "plsql_identificador": c_plsql_identificador,
     "ssbi_colunas": c_ssbi_colunas, "ssbi_vocabulario": c_ssbi_vocabulario, "ssbi_uso": c_ssbi_uso,
-    "odi_projeto": c_odi_projeto, "odi_mapping": c_odi_mapping,
-    "odi_variavel": _odi_simples("ODI_VARIABLE", r"V_[A-Z0-9_]+", "V_<NOME>, tudo maiúsculo"),
-    "odi_procedure": _odi_simples("ODI_PROCEDURE", r"PRC_[A-Z0-9_]+", "PRC_<NOME>"),
-    "odi_package": c_odi_package,
-    "odi_loadplan": _odi_simples("ODI_LOADPLAN", r"LP_[A-Z0-9_]+", "LP_<NOME>"),
-    "odi_modelo": c_odi_modelo, "odi_pasta": c_odi_pasta,
+    "etl_projeto": c_etl_projeto, "etl_mapping": c_etl_mapping,
+    "etl_variavel": _etl_simples("ETL_VARIABLE", r"V_[A-Z0-9_]+", "V_<NOME>, tudo maiúsculo"),
+    "etl_procedure": _etl_simples("ETL_PROCEDURE", r"PRC_[A-Z0-9_]+", "PRC_<NOME>"),
+    "etl_package": c_etl_package,
+    "etl_loadplan": _etl_simples("ETL_LOADPLAN", r"LP_[A-Z0-9_]+", "LP_<NOME>"),
+    "etl_modelo": c_etl_modelo, "etl_pasta": c_etl_pasta,
 }
 CRITERIOS_SSBI = {"ssbi_colunas", "ssbi_vocabulario", "ssbi_uso"}
 
@@ -1148,7 +1148,7 @@ def avaliar_criterio(criterio: str, params: dict, ctx: Contexto, documental: boo
     out, vistos = [], set()
     for it in itens:
         if documental and criterio not in ("geral_caixa", "geral_copia", "tabela_funcao", "ods_sufixo_s", "view_nome",
-                                           "view_ssbi_nome", "odi_variavel", "odi_projeto", "odi_modelo", "odi_pasta"):
+                                           "view_ssbi_nome", "etl_variavel", "etl_projeto", "etl_modelo", "etl_pasta"):
             continue
         if it.dados.get("marcador_incompleto"):     # view SSBI com código parcial: o que não foi lido fica registrado, sem conclusão
             out.append(_r(it, "indeterminado", f"{it.tabela}: avaliação incompleta das colunas", motivo=MOTIVO_VIEW_INCOMPLETA,
@@ -1190,8 +1190,8 @@ def contexto_de(catalogo, artefatos, documental: dict | None = None) -> Contexto
     ctx = Contexto(catalogo, ler_declaracao(textos))
     if documental:
         tecnicos = {_k(i.nome) for i in itens_tecnicos(ctx)}
-        mapa = {"TABELA": ("TABLE", "oracle"), "VIEW": ("VIEW", "oracle"), "MAPPING_ODI": ("ODI_MAPPING", "odi"),
-                "VARIAVEL_ODI": ("ODI_VARIABLE", "odi")}
+        mapa = {"TABELA": ("TABLE", "DW"), "VIEW": ("VIEW", "DW"), "MAPPING_ETL": ("ETL_MAPPING", "ETL"),
+                "VARIAVEL_ETL": ("ETL_VARIABLE", "ETL")}
         for o in documental.get("objetos", []):
             if o.get("tipo") not in mapa or o.get("confianca") not in ("prefixo", "contexto") or _k(o["nome"]) in tecnicos:
                 continue

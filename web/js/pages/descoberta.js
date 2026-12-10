@@ -43,7 +43,7 @@ export async function render(view, _p, vivo) {
 function renderResultado(c, d, recarregar) {
   const e = d.estatisticas;
   c.innerHTML = `<div class="card"><div class="card-head"><div><h2>Descoberta #${d.id}</h2>
-      <p class="card-sub">${fmtData(d.criado_em)} · projetos: ${esc(d.projetos.join(', '))} · ${e.artefatos} artefatos, ${e.tabelas} tabelas, ${e.views} views, ${e.programas} programas, ${e.objetos_odi} objetos ODI, ${e.colunas} colunas</p></div>
+      <p class="card-sub">${fmtData(d.criado_em)} · projetos: ${esc(d.projetos.join(', '))} · ${e.artefatos} artefatos, ${e.tabelas} tabelas, ${e.views} views, ${e.programas} programas, ${e.objetos_etl} objetos ETL, ${e.colunas} colunas</p></div>
       <div class="row">${TIPOS.map(t => `${badge(CLASSE[t], rotulo(t))} <b>${e.por_tipo?.[t] || 0}</b>`).join('&nbsp;&nbsp;')}</div></div>
       <div class="small muted mb-10">IA: ${e.ia?.disponivel ? 'habilitada' : 'não utilizada'} — ${esc(e.ia?.motivo || '')}</div>
       ${d.achados.map((a, i) => `<div class="finding ${a.tipo === 'possivel_problema' ? 'recomendacao' : a.tipo === 'boa_pratica' ? 'conforme' : ''}">

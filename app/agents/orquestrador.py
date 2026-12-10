@@ -13,7 +13,7 @@ from ..config import get_settings
 from ..models import MODOS_QA, Analise, Projeto, agora
 from ..rules import coleta, nomenclatura
 from .base import ContextoExecucao, cronometrar
-from .especialistas import (AgenteContexto, AgenteDocumentador, AgenteODI, AgenteOracle, AgenteQA,
+from .especialistas import (AgenteContexto, AgenteDocumentador, AgenteETL, AgenteDW, AgenteQA,
                             AgenteRevisor)
 from .ingestao import AgenteIngestao
 
@@ -21,8 +21,8 @@ class ProjetoSemArtefatos(ValueError):
     pass
 
 
-PIPELINE = [AgenteIngestao(), AgenteContexto(), AgenteOracle(), AgenteODI(), AgenteQA(), AgenteDocumentador(), AgenteRevisor()]
-DEPENDENCIAS_CRITICAS = {"oracle": ["odi", "qa", "documentador", "revisor"]}
+PIPELINE = [AgenteIngestao(), AgenteContexto(), AgenteDW(), AgenteETL(), AgenteQA(), AgenteDocumentador(), AgenteRevisor()]
+DEPENDENCIAS_CRITICAS = {"DW": ["ETL", "qa", "documentador", "revisor"]}
 
 
 def _nao_utilizadas(db: Session, an: Analise) -> dict | None:
@@ -87,8 +87,8 @@ def executar_analise(db: Session, projeto: Projeto, modo: str = "diagnostico", u
         "contagem": qa.get("contagem", {}),
         "verificacoes": qa.get("verificacoes", []),
         "artefatos": len(ctx.compartilhado.get("artefatos", [])),
-        "objetos_oracle": len(cat.todos_oracle()) if cat else 0,
-        "objetos_odi": len(cat.todos_odi()) if cat else 0,
+        "objetos_dw": len(cat.todos_dw()) if cat else 0,
+        "objetos_etl": len(cat.todos_etl()) if cat else 0,
         "linhagem": ctx.compartilhado.get("linhagem", []),
         "requisitos": ctx.compartilhado.get("requisitos", []),
         "regras_aprovadas": qa.get("regras_aprovadas", 0),

@@ -1,4 +1,4 @@
-"""Léxico SQL/PL-SQL Oracle (sem dependências externas).
+"""Léxico SQL/PL-SQL DW (sem dependências externas).
 
 Produz uma versão "limpa" do texto, em que comentários e literais de string são
 substituídos por espaços (preservando quebras de linha e posições). Assim todas as

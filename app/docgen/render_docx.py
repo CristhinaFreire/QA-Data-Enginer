@@ -177,7 +177,7 @@ def _sumario(e: dict[str, str], entradas: list[tuple[int, str, str]]) -> str:
 
 
 def preparar_modelo(dados: bytes) -> dict[str, bytes]:
-    """Abre um .docx da Equipe e remove o conteúdo do corpo, figuras do corpo e metadados SharePoint."""
+    """Abre um .docx da Equipe e remove o conteúdo do corpo, figuras do corpo e metadados diretório externo."""
     with zipfile.ZipFile(io.BytesIO(dados)) as z:
         arq = {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
     for n in [n for n in arq if n.startswith("customXml/") or n == "docProps/custom.xml"]:

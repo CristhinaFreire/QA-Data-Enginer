@@ -199,7 +199,7 @@ def _juncoes(fontes: list) -> list[dict]:
                     continue
                 pos = cmd.inicio + m.start()
                 out.append({"tabela": tab, "colunas": sorted(cols_b), "pares": pares, "tipo_juncao": " ".join(m.group(1).upper().split()),
-                            "artefato_id": f.artefato_id, "rotulo": f.rotulo, "objeto_odi": f.objeto or diagnosticos._nome_objeto(f, pos),
+                            "artefato_id": f.artefato_id, "rotulo": f.rotulo, "objeto_etl": f.objeto or diagnosticos._nome_objeto(f, pos),
                             "linha": f.tl.linha_de(pos),
                             "trecho": " ".join(f.tl.original[pos:pos + 200].split())})
                 if len(out) >= MAX_HIPOTESES:
@@ -224,7 +224,7 @@ def _g_join(cat, fontes: list, decl: dict, am: dict, nomes: dict[int, dict]) -> 
         outras = {p[0] for p in j["pares"]}
         art = nomes.get(j["artefato_id"]) or {}
         alvo = {"artefato_id": j["artefato_id"], "artefato_nome": art.get("nome", ""), "artefato_sha256": art.get("sha256", ""),
-                "linha": j["linha"], "objeto": j["objeto_odi"] or j["rotulo"], "detalhe": f"{j['tipo_juncao']} {tab} ({', '.join(j['colunas'])})",
+                "linha": j["linha"], "objeto": j["objeto_etl"] or j["rotulo"], "detalhe": f"{j['tipo_juncao']} {tab} ({', '.join(j['colunas'])})",
                 "trecho": j["trecho"]}
         evs = []
         unica, expl = _unica(cat, tab, cols)

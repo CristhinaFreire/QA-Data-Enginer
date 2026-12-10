@@ -49,7 +49,7 @@ def _hash_fonte(fn) -> str:
 
 
 def codigos_do_diagnostico(codigo: str) -> list[str]:
-    """Expande o código declarado de uma verificação: 'DIAG-SQL-002/003', 'DIAG-MOD-002..006', 'DIAG-ODI'."""
+    """Expande o código declarado de uma verificação: 'DIAG-SQL-002/003', 'DIAG-MOD-002..006', 'DIAG-ETL'."""
     m = re.match(r"^(.*-)(\d+)\.\.(\d+)$", codigo)
     if m:
         larg = len(m.group(2))

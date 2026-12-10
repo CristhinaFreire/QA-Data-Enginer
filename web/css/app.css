@@ -825,13 +825,13 @@ details.ajuda[open] { padding: 10px 12px; border: 1px solid var(--border); borde
 }
 @media (max-width: 480px) { .user-box input { width: 96px; } }
 
-/* ---------- v0.8.0: Projetos com JIRA e SharePoint ---------- */
+/* ---------- v0.8.0: Projetos com origem externa e diretório externo ---------- */
 .entrada-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); margin-bottom: 16px; }
 .entrada-grid > * { min-width: 0; }
 .entrada-card { margin-bottom: 0; display: flex; flex-direction: column; }
 .entrada-card h2 { margin: 0 0 4px; }
 .entrada-card .row { margin-top: auto; padding-top: 12px; flex-wrap: wrap; }
-.b-jira { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-soft); }
+.b-origem externa { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-soft); }
 .b-fin { background: var(--teal-soft); color: var(--teal-strong); border-color: var(--teal-soft); }
 .b-ia { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-soft); }
 .fin-grupo { display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 150px; }
@@ -847,7 +847,7 @@ details.ajuda[open] { padding: 10px 12px; border: 1px solid var(--border); borde
 .col-arquivo { min-width: 220px; }
 .b-ficticio { background: var(--rec-bg); color: var(--rec); border-color: var(--rec-line); font-weight: 700; letter-spacing: .02em; }
 
-/* ---------- v0.8.0: página do projeto JIRA (estrutura institucional) ---------- */
+/* ---------- v0.8.0: página do projeto origem externa (estrutura institucional) ---------- */
 .entrada-principal { border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
 .resumo-proj { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px 18px; margin: 12px 0 4px; }
 .resumo-proj > div { min-width: 0; }
@@ -1249,9 +1249,9 @@ td > .codigo-bloco { min-width: 220px; }
 .fontes-confirmacao .titulo-bloco { margin-top: 0; }
 .lista-opcoes { display: grid; gap: 8px; }
 
-/* MVP 1.1 — pesquisa de projeto, épico ou demanda do JIRA por nome (Importar projeto) */
-.busca-jira { position: relative; }
-.busca-jira input[type=search] { width: 100%; }
+/* MVP 1.1 — pesquisa de projeto, épico ou demanda do origem externa por nome (Importar projeto) */
+.busca-origem externa { position: relative; }
+.busca-origem externa input[type=search] { width: 100%; }
 .busca-resultados { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 4px); max-height: 340px; overflow: auto;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-pop); }
 .busca-grupo { padding: 6px 10px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted);

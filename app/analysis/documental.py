@@ -1,14 +1,14 @@
 """Análise documental determinística.
 
 Interpreta documentos de projeto (Markdown, TXT, texto extraído de PDF/DOCX/XLSX)
-sem depender de SQL, XML ODI ou IA:
+sem depender de SQL, XML ETL ou IA:
   1. estrutura em seções e classificação por assunto;
   2. objetivo, sistemas de origem e destino;
   3. tabelas, views, mappings, packages, procedures e variáveis mencionados;
   4. regras de negócio, transformações, requisitos e dependências;
   5. estratégia e periodicidade de carga;
   6. completude e consistência documental;
-  7. verificações técnicas que dependem de SQL/DDL, XML ODI ou consulta Oracle.
+  7. verificações técnicas que dependem de SQL/DDL, XML ETL ou consulta DW.
 
 Nada aqui declara conformidade técnica: o resultado descreve o que o documento
 afirma, não o que foi implementado. Quando a IA estiver habilitada e autorizada,
@@ -36,35 +36,35 @@ CATEGORIAS_SECAO: list[tuple[str, list[str]]] = [
     ("indicadores", ["indicador", "metrica", "kpi", "medida"]),
     ("responsaveis", ["responsav", "contato", "stakeholder", "area de negocio", "area demandante", "owner", "equipe",
                       "papeis"]),
-    ("fluxo", ["fluxo", "carga", "processo", "etl", "pipeline", "orquestr", "odi", "execucao", "agendamento", "rotina",
+    ("fluxo", ["fluxo", "carga", "processo", "etl", "pipeline", "orquestr", "ETL", "execucao", "agendamento", "rotina",
                "arquitetura"]),
 ]
 
 PREFIXO_TIPO = {
     **{p: "TABELA" for p in ("ODS", "STG", "DIM", "FAT", "FT", "AGG", "AUX", "TMP", "LOG", "HST", "BKP", "TB", "TAB", "BI")},
     **{p: "VIEW" for p in ("VW", "MV", "VIEW")},
-    **{p: "MAPPING_ODI" for p in ("MAP", "INT")},
+    **{p: "MAPPING_ETL" for p in ("MAP", "INT")},
     "PKG": "PACKAGE", "PRC": "PROCEDURE", "SP": "PROCEDURE", "FNC": "FUNCTION", "FN": "FUNCTION",
-    "VAR": "VARIAVEL_ODI", "SEQ": "SEQUENCE", "IDX": "INDEX", "BIX": "INDEX", "SCN": "CENARIO_ODI", "TRG": "TRIGGER",
+    "VAR": "VARIAVEL_ETL", "SEQ": "SEQUENCE", "IDX": "INDEX", "BIX": "INDEX", "SCN": "CENARIO_ETL", "TRG": "TRIGGER",
 }
 PREFIXO_COLUNA = {"DT", "DH", "CD", "NR", "NM", "VL", "QT", "DS", "FL", "ID", "SK", "TP", "SG", "IN", "PC", "HR", "NU"}
 CONTEXTO_TIPO = [
     (r"tabela|tabelas|table|fato|dimens", "TABELA"),
     (r"views?|vis[aã]o|vis[oõ]es", "VIEW"),
-    (r"mappings?|interfaces?|mapeamentos?", "MAPPING_ODI"),
+    (r"mappings?|interfaces?|mapeamentos?", "MAPPING_ETL"),
     (r"packages?|pacotes?", "PACKAGE"),
     (r"procedures?|procedimentos?|procs?", "PROCEDURE"),
     (r"fun[cç][aã]o|function", "FUNCTION"),
-    (r"vari[aá]ve(?:l|is)", "VARIAVEL_ODI"),
+    (r"vari[aá]ve(?:l|is)", "VARIAVEL_ETL"),
     (r"esquemas?|schemas?|owner", "ESQUEMA"),
     (r"colunas?|campos?|atributos?", "COLUNA"),
     (r"sequences?|sequ[eê]ncias?", "SEQUENCE"),
-    (r"cen[aá]rios?", "CENARIO_ODI"),
+    (r"cen[aá]rios?", "CENARIO_ETL"),
 ]
 SISTEMAS = {
     "SGE": r"\bSGE\b", "Protheus": r"\bprotheus\b", "SAP": r"\bSAP\b", "TOTVS": r"\btotvs\b", "RM": r"\bTOTVS RM\b|\bRM\b",
-    "Oracle Database": r"\boracle\b(?! data integrator)", "ODI": r"\bODI\b|oracle data integrator",
-    "Power BI": r"power ?bi", "Excel / planilha": r"\bexcel\b|planilhas?", "SharePoint": r"sharepoint",
+    "DW Database": r"\boracle\b(?! data integrator)", "ETL": r"\bODI\b|DW data integrator",
+    "Power BI": r"power ?bi", "Excel / planilha": r"\bexcel\b|planilhas?", "diretório externo": r"diretório externo",
     "Microsoft Fabric": r"\bfabric\b|onelake", "Databricks": r"databricks", "Data Lake": r"data ?lake",
     "Data Warehouse": r"data ?warehouse|\bDW\b", "CRM": r"\bCRM\b|dynamics", "Salesforce": r"salesforce",
     "SOGI": r"\bSOGI\b", "API / Web Service": r"\bAPIs?\b|web ?services?|\bREST\b", "Arquivo (CSV/TXT)": r"arquivos? (csv|txt|texto)|\bCSV\b",
@@ -93,17 +93,17 @@ ITENS_COMPLETUDE = [
     ("responsaveis", "Responsáveis/área de negócio", "baixa"),
 ]
 REQUISITO_POR_TIPO = {
-    "TABELA": ("Estrutura, tipos, PK/FK e comentários", ["SQL/DDL", "Consulta Oracle (MCP)"], "sql"),
-    "VIEW": ("Definição e dependências da view", ["SQL/DDL", "Consulta Oracle (MCP)"], "sql"),
-    "SEQUENCE": ("Definição da sequence", ["SQL/DDL", "Consulta Oracle (MCP)"], "sql"),
-    "INDEX": ("Colunas e tipo do índice", ["SQL/DDL", "Consulta Oracle (MCP)"], "sql"),
-    "PROCEDURE": ("Código, operações DML e tratamento de exceções", ["SQL/PL-SQL", "XML ODI"], "sql"),
+    "TABELA": ("Estrutura, tipos, PK/FK e comentários", ["SQL/DDL", "Consulta DW (MCP)"], "sql"),
+    "VIEW": ("Definição e dependências da view", ["SQL/DDL", "Consulta DW (MCP)"], "sql"),
+    "SEQUENCE": ("Definição da sequence", ["SQL/DDL", "Consulta DW (MCP)"], "sql"),
+    "INDEX": ("Colunas e tipo do índice", ["SQL/DDL", "Consulta DW (MCP)"], "sql"),
+    "PROCEDURE": ("Código, operações DML e tratamento de exceções", ["SQL/PL-SQL", "XML ETL"], "sql"),
     "FUNCTION": ("Código da função", ["SQL/PL-SQL"], "sql"),
     "TRIGGER": ("Código do trigger", ["SQL/PL-SQL"], "sql"),
-    "MAPPING_ODI": ("Fontes, alvo, KM e transformações do mapping", ["XML ODI"], "odi"),
-    "PACKAGE": ("Passos, ordem e caminho de falha (KO) do package", ["XML ODI", "SQL/PL-SQL"], "odi"),
-    "VARIAVEL_ODI": ("Consulta de refresh e valor padrão da variável", ["XML ODI"], "odi"),
-    "CENARIO_ODI": ("Versão e origem do cenário", ["XML ODI"], "odi"),
+    "MAPPING_ETL": ("Fontes, alvo, KM e transformações do mapping", ["XML ETL"], "ETL"),
+    "PACKAGE": ("Passos, ordem e caminho de falha (KO) do package", ["XML ETL", "SQL/PL-SQL"], "ETL"),
+    "VARIAVEL_ETL": ("Consulta de refresh e valor padrão da variável", ["XML ETL"], "ETL"),
+    "CENARIO_ETL": ("Versão e origem do cenário", ["XML ETL"], "ETL"),
 }
 
 
@@ -188,7 +188,7 @@ def _classificar(nome: str, antes: str, categoria_secao: str | None) -> tuple[st
         return "ESQUEMA", "contexto"
     if pref in PREFIXO_TIPO:
         tipo = PREFIXO_TIPO[pref]
-        if tipo == "PACKAGE" and (categoria_secao == "fluxo" or (ctx == "PACKAGE" and "odi" in antes.lower())):
+        if tipo == "PACKAGE" and (categoria_secao == "fluxo" or (ctx == "PACKAGE" and "ETL" in antes.lower())):
             tipo = "PACKAGE"
         return tipo, "prefixo"
     if ctx:
@@ -304,7 +304,7 @@ def analisar_documento(texto: str, nome_arquivo: str = "") -> dict:
             alvos = [x.group(2).upper() for x in RX_IDENT.finditer(l[:m.start()])
                      if objetos.get(x.group(2).upper(), {}).get("tipo") in ("TABELA", "VIEW")]
             via = next((x.group(2).upper() for x in RX_IDENT.finditer(l[:m.start()])
-                        if objetos.get(x.group(2).upper(), {}).get("tipo") in ("MAPPING_ODI", "PROCEDURE", "PACKAGE")), "")
+                        if objetos.get(x.group(2).upper(), {}).get("tipo") in ("MAPPING_ETL", "PROCEDURE", "PACKAGE")), "")
             for f in fontes:
                 for a in alvos:
                     if f != a:
@@ -319,7 +319,7 @@ def analisar_documento(texto: str, nome_arquivo: str = "") -> dict:
     # completude
     tabelas_destino = [o for o in objetos.values() if o["tipo"] in ("TABELA", "VIEW") and ("destino" in o["papeis"] or
                        o["nome"].split("_")[0] in ("FAT", "DIM", "AGG", "VW", "MV"))]
-    tem_fluxo = bool(fluxo) or any(o["tipo"] in ("MAPPING_ODI", "PACKAGE", "PROCEDURE") for o in objetos.values())
+    tem_fluxo = bool(fluxo) or any(o["tipo"] in ("MAPPING_ETL", "PACKAGE", "PROCEDURE") for o in objetos.values())
     presente = {
         "objetivo": bool(objetivo),
         "origem": bool(origem_txt) or any("origem" in s["papeis"] for s in sistemas) or any("origem" in o["papeis"] for o in objetos.values()),
@@ -350,7 +350,7 @@ def analisar_documento(texto: str, nome_arquivo: str = "") -> dict:
                                 "evidencia": "O documento menciona carga incremental e carga total/recarga completa.", "linha": None})
     nomes_tab = {o["nome"] for o in objetos.values() if o["tipo"] in ("TABELA", "VIEW")}
     for o in objetos.values():
-        if o["tipo"] == "MAPPING_ODI":
+        if o["tipo"] == "MAPPING_ETL":
             base = o["nome"].split("_", 1)[1] if "_" in o["nome"] else o["nome"]
             if nomes_tab and not any(t == base or t.endswith(base) or base.endswith(t) for t in nomes_tab):
                 inconsistencias.append({"codigo": "DOC-CONS-003", "titulo": f"Mapping {o['nome']} sem tabela-alvo correspondente descrita",
@@ -426,7 +426,7 @@ def consolidar(analises: list[dict]) -> dict:
     }
 
 
-def verificacoes_dependentes(doc: dict, tem_sql: bool, tem_odi: bool, catalogo=None) -> list[dict]:
+def verificacoes_dependentes(doc: dict, tem_sql: bool, tem_etl: bool, catalogo=None) -> list[dict]:
     """Verificações técnicas que dependem de artefatos não fornecidos (ou atendidas quando fornecidos)."""
     out = []
     for o in doc.get("objetos", []):
@@ -434,21 +434,21 @@ def verificacoes_dependentes(doc: dict, tem_sql: bool, tem_odi: bool, catalogo=N
         if not req:
             continue
         verif, artefatos, familia = req
-        disponivel = (familia == "sql" and tem_sql) or (familia == "odi" and tem_odi)
+        disponivel = (familia == "sql" and tem_sql) or (familia == "ETL" and tem_etl)
         encontrado = False
         if catalogo is not None:
             k = o["nome"]
-            encontrado = catalogo.existe(k) or k in catalogo.programas or any(k in g for g in catalogo.odi.values())
+            encontrado = catalogo.existe(k) or k in catalogo.programas or any(k in g for g in catalogo.ETL.values())
         situacao = "atendida" if encontrado else ("divergente" if disponivel else "pendente")
         out.append({"verificacao": f"{verif} — {o['nome']}", "objeto": o["nome"], "tipo_objeto": o["tipo"],
                     "requer": artefatos, "situacao": situacao, "fontes": o.get("fontes", [])[:3]})
     if doc.get("regras"):
         out.append({"verificacao": f"Implementação das {len(doc['regras'])} regra(s) de negócio documentadas", "objeto": "(regras)",
-                    "tipo_objeto": "REGRA", "requer": ["SQL/PL-SQL", "XML ODI"],
-                    "situacao": "parcial" if (tem_sql or tem_odi) else "pendente", "fontes": []})
+                    "tipo_objeto": "REGRA", "requer": ["SQL/PL-SQL", "XML ETL"],
+                    "situacao": "parcial" if (tem_sql or tem_etl) else "pendente", "fontes": []})
     if doc.get("carga", {}).get("incremental"):
         out.append({"verificacao": "Filtro/controle de carga incremental", "objeto": "(carga)", "tipo_objeto": "CARGA",
-                    "requer": ["SQL/PL-SQL", "XML ODI"], "situacao": "parcial" if (tem_sql or tem_odi) else "pendente", "fontes": []})
+                    "requer": ["SQL/PL-SQL", "XML ETL"], "situacao": "parcial" if (tem_sql or tem_etl) else "pendente", "fontes": []})
     out.append({"verificacao": "Volumetria, duplicidades e reconciliação origem × destino", "objeto": "(dados)", "tipo_objeto": "DADOS",
-                "requer": ["Consulta Oracle (MCP)", "Amostra CSV"], "situacao": "pendente", "fontes": []})
+                "requer": ["Consulta DW (MCP)", "Amostra CSV"], "situacao": "pendente", "fontes": []})
     return out

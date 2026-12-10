@@ -72,8 +72,8 @@ def _sem_objetos(verif: dict, tecnicos: dict, verificacoes: list[dict]) -> tuple
         if v and v.get("situacao") == "aplicada":
             return "nao_aplicavel", f"A verificação {cod} foi executada e não encontrou ocorrência que diga respeito a esta regra."
         return "nao_avaliado", f"A verificação {cod} não foi executada neste escopo. Requer: {(v or {}).get('requer') or requer}."
-    precisa_odi, precisa_sql = "ODI" in requer, "SQL" in requer or "DDL" in requer
-    tem = (precisa_odi and tecnicos.get("odi")) or (precisa_sql and tecnicos.get("sql")) or (not precisa_odi and not precisa_sql)
+    precisa_etl, precisa_sql = "ETL" in requer, "SQL" in requer or "DDL" in requer
+    tem = (precisa_etl and tecnicos.get("ETL")) or (precisa_sql and tecnicos.get("sql")) or (not precisa_etl and not precisa_sql)
     if tem:
         return "nao_aplicavel", "Há artefatos do tipo exigido no escopo, mas nenhum objeto no alvo desta regra."
     return "nao_avaliado", f"Faltou insumo para verificar. Requer: {requer}."

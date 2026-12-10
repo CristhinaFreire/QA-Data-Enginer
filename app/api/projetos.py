@@ -41,8 +41,8 @@ def projeto_dict(db: Session, p: Projeto) -> dict:
 
 
 def vinculos(db: Session, ids: list[int]) -> dict[int, dict]:
-    """v0.8.0 (aditivo): projeto JIRA e pasta SharePoint de cada projeto, derivados da última importação confirmada
-    pelo fluxo "Conectar ao JIRA" (``importacoes.resumo``). Esquema sem rastreabilidade (0) ou inconsistente ⇒ vazio."""
+    """v0.8.0 (aditivo): projeto origem externa e pasta diretório externo de cada projeto, derivados da última importação confirmada
+    pelo fluxo "Conectar ao origem externa" (``importacoes.resumo``). Esquema sem rastreabilidade (0) ou inconsistente ⇒ vazio."""
     if not ids:
         return {}
     try:
@@ -54,14 +54,14 @@ def vinculos(db: Session, ids: list[int]) -> dict[int, dict]:
     for s in db.scalars(select(Importacao).where(Importacao.projeto_id.in_(ids), Importacao.estado == "confirmada")
                         .order_by(Importacao.id.desc())):
         r = s.resumo or {}
-        if s.projeto_id in out or not (r.get("projeto_jira") or s.ref_jira):
+        if s.projeto_id in out or not (r.get("projeto_origem") or s.ref_origem):
             continue
         v = r.get("vinculo") or {}
-        out[s.projeto_id] = {"projeto_jira": r.get("projeto_jira") or {"chave": s.ref_jira}, "importacao_id": s.id,
+        out[s.projeto_id] = {"projeto_origem": r.get("projeto_origem") or {"chave": s.ref_origem}, "importacao_id": s.id,
                              "confirmado_em": iso(s.confirmado_em),
                              "pasta": (v.get("pasta") or {}).get("caminho"), "pasta_url": (v.get("pasta") or {}).get("web_url"),
                              "fonte_vinculo": v.get("fonte"), "fonte_vinculo_texto": v.get("fonte_texto"),
-                             "fluxo": "conectar_jira" if r.get("projeto_jira") else "referencia"}
+                             "fluxo": "conectar_jira" if r.get("projeto_origem") else "referencia"}
     return out
 
 
@@ -97,7 +97,7 @@ def listar_projetos(db: Session = Depends(get_db)):
     ps = [p for p in db.scalars(select(Projeto).order_by(Projeto.atualizado_em.desc())) if p.id not in avulsos]
     v = vinculos(db, [p.id for p in ps])
     f = fontes_mod.contagem(db, [p.id for p in ps])   # MVP 1.1: fontes vinculadas (0062); esquema anterior ⇒ vazio
-    return [{**projeto_dict(db, p), "vinculo": v.get(p.id), "fontes": f.get(p.id, {"jira": 0, "sharepoint": 0})} for p in ps]
+    return [{**projeto_dict(db, p), "vinculo": v.get(p.id), "fontes": f.get(p.id, {"origem externa": 0, "diretório externo": 0})} for p in ps]
 
 
 @router.post("/projetos", status_code=201)
@@ -116,7 +116,7 @@ def obter_projeto(pid: int, request: Request, db: Session = Depends(get_db), usu
     projeto_visivel_ou_404(db, pid, request, usuario)
     avulso = escopo_analise.e_avulso(db, pid)
     return {**projeto_dict(db, p), "vinculo": vinculos(db, [p.id]).get(p.id), "avulso": avulso,
-            "fontes": fontes_mod.contagem(db, [p.id]).get(p.id, {"jira": 0, "sharepoint": 0}),
+            "fontes": fontes_mod.contagem(db, [p.id]).get(p.id, {"origem externa": 0, "diretório externo": 0}),
             "fontes_disponivel": fontes_mod.disponivel(db),
             **({"nome": escopo_analise.ROTULO_AVULSA} if avulso else {})}
 
@@ -195,7 +195,7 @@ def _situacao_origens(db: Session, consequencia: str) -> dict:
 
 
 def _origens(db: Session, ids: list[int], situacao: dict) -> dict[int, dict]:
-    """Origem e versão dos artefatos vindos da importação assistida (0.6.0; JIRA/SharePoint na 0.7.0).
+    """Origem e versão dos artefatos vindos da importação assistida (0.6.0; origem externa/diretório externo na 0.7.0).
 
     ``situacao`` vem de ``_situacao_origens`` (verificado ANTES de acessar a tabela da 0060). No esquema 0 não há
     tabela de origem nem importação possível: todo artefato veio por Upload, então ``origem`` é ``None`` (verdadeiro)
@@ -350,7 +350,7 @@ def listar_objetos(pid: int, request: Request, plataforma: str | None = None, db
 
 @router.get("/projetos/{pid}/catalogo")
 def catalogo_projeto(pid: int, request: Request, db: Session = Depends(get_db), usuario: str = Depends(usuario_atual)):
-    """Visão consolidada (Análise Oracle / Análise ODI) calculada a partir dos artefatos."""
+    """Visão consolidada (Análise DW / Análise ETL) calculada a partir dos artefatos."""
     obter_ou_404(db, Projeto, pid, "Projeto")
     projeto_visivel_ou_404(db, pid, request, usuario)
     arts = list(db.scalars(select(Artefato).where(Artefato.projeto_id == pid)))
@@ -370,5 +370,5 @@ def catalogo_projeto(pid: int, request: Request, db: Session = Depends(get_db), 
         "operacoes": [{**o, "fonte": cat.local(o)} for o in cat.operacoes],
         "duplicados": cat.duplicados,
         "linhagem": cat_mod.linhagem(cat),
-        "odi": {k: [limpa(o) for o in v.values()] for k, v in cat.odi.items()},
+        "ETL": {k: [limpa(o) for o in v.values()] for k, v in cat.ETL.items()},
     }

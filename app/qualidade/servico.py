@@ -133,8 +133,8 @@ def _fatos(db: Session, an: Analise, ctx, coletados: list) -> dict:
             limitacao("hipotese_inconclusiva", f"{c['gatilho']} em {c['alvo'].get('objeto') or c['alvo'].get('artefato_nome')}: {c['justificativa']}", c["requer"])
     if escopo["tipo"] != "projeto_inteiro":
         limitacao("escopo_parcial", f"A execução avaliou uma seleção de {len(escopo['artefatos'])} arquivo(s), não o projeto inteiro.")
-    if not (resumo.get("artefatos_tecnicos") or {}).get("sql") and not (resumo.get("artefatos_tecnicos") or {}).get("odi"):
-        limitacao("sem_artefato_tecnico", "O escopo não tem SQL/DDL nem XML do ODI: as regras técnicas não puderam ser verificadas.")
+    if not (resumo.get("artefatos_tecnicos") or {}).get("sql") and not (resumo.get("artefatos_tecnicos") or {}).get("ETL"):
+        limitacao("sem_artefato_tecnico", "O escopo não tem SQL/DDL nem XML do ETL: as regras técnicas não puderam ser verificadas.")
     contextuais = [u for u in (an.regras_utilizadas or []) if "contextual" in str(u.get("requer") or "").lower()]
     if contextuais:
         limitacao("ia_desligada", f"{len(contextuais)} critério(s) contextual(is) não avaliado(s): a análise contextual com IA não foi executada.")

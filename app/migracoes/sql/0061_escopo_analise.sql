@@ -29,7 +29,7 @@ CREATE TABLE analise_artefatos (
     numero_versao INTEGER,
     artefato_criado_em DATETIME,
     CONSTRAINT uq_analise_artefatos_item UNIQUE (analise_id, artefato_id),
-    CONSTRAINT ck_analise_artefatos_fonte CHECK (fonte IN ('envio_direto', 'pacote_local', 'jira', 'sharepoint'))
+    CONSTRAINT ck_analise_artefatos_fonte CHECK (fonte IN ('envio_direto', 'pacote_local', 'origem externa', 'diretório externo'))
 );
 
 CREATE INDEX ix_analise_artefatos_artefato ON analise_artefatos (artefato_id);

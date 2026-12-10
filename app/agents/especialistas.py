@@ -20,8 +20,8 @@ from ..storage import get_storage
 
 TIPOS_DOCUMENTO = {"markdown", "texto", "pdf", "docx", "xlsx", "json", "yaml", "xml"}
 TIPOS_PROSA = {"markdown", "texto", "pdf", "docx", "xlsx"}  # recebem análise documental completa
-TIPOS_TECNICOS_DOC = {"TABELA", "VIEW", "MAPPING_ODI", "PACKAGE", "PROCEDURE", "FUNCTION", "VARIAVEL_ODI", "SEQUENCE",
-                      "INDEX", "TRIGGER", "CENARIO_ODI"}
+TIPOS_TECNICOS_DOC = {"TABELA", "VIEW", "MAPPING_ETL", "PACKAGE", "PROCEDURE", "FUNCTION", "VARIAVEL_ETL", "SEQUENCE",
+                      "INDEX", "TRIGGER", "CENARIO_ETL"}
 
 
 class AgenteContexto:
@@ -77,7 +77,7 @@ class AgenteContexto:
         return res
 
 
-class AgenteOracle:
+class AgenteDW:
     nome = "dw"
     descricao = "Analisa SQL, DDL, tabelas, views, constraints, índices e dependências."
 
@@ -91,37 +91,37 @@ class AgenteOracle:
         cat = cat_mod.construir(arts, objs)
         ctx.compartilhado["catalogo"] = cat
         ctx.compartilhado["linhagem"] = cat_mod.linhagem(cat)
-        cont = Counter(o["tipo"] for o in cat.todos_oracle())
-        res.mensagens.append("Objetos Oracle: " + (", ".join(f"{k}={v}" for k, v in sorted(cont.items())) or "nenhum"))
+        cont = Counter(o["tipo"] for o in cat.todos_dw())
+        res.mensagens.append("Objetos DW: " + (", ".join(f"{k}={v}" for k, v in sorted(cont.items())) or "nenhum"))
         res.mensagens.append(f"{len(cat.operacoes)} operação(ões) DML e {len(ctx.compartilhado['linhagem'])} relação(ões) de linhagem.")
         if not cont:
             res.status = "ignorado"
-            res.mensagens.append("Nenhum SQL/DDL/PL-SQL no projeto: verificações Oracle aguardam scripts ou consulta Oracle "
-                                 "(MCP " + ("habilitado" if ctx.settings.mcp_oracle_habilitado else "desabilitado") + ").")
+            res.mensagens.append("Nenhum SQL/DDL/PL-SQL no projeto: verificações DW aguardam scripts ou consulta DW "
+                                 "(MCP " + ("habilitado" if ctx.settings.mcp_dw_habilitado else "desabilitado") + ").")
         res.dados = {"por_tipo": dict(cont)}
         return res
 
 
-class AgenteODI:
+class AgenteETL:
     nome = "etl"
     descricao = "Interpreta artefatos de ETL: mappings, packages, procedures, variáveis e fluxos."
 
     def executar(self, ctx: ContextoExecucao) -> ResultadoAgente:
         res = ResultadoAgente(self.nome)
         cat: cat_mod.Catalogo = ctx.compartilhado["catalogo"]
-        cont = {k: len(v) for k, v in cat.odi.items() if v}
+        cont = {k: len(v) for k, v in cat.ETL.items() if v}
         if not cont:
             res.status = "ignorado"
-            res.mensagens.append("Nenhum export XML ODI no projeto: verificações de mappings, packages e variáveis aguardam o XML.")
+            res.mensagens.append("Nenhum export XML ETL no projeto: verificações de mappings, packages e variáveis aguardam o XML.")
             return res
         fluxos = []
-        for p in cat.odi.get("ODI_PACKAGE", {}).values():
+        for p in cat.ETL.get("ETL_PACKAGE", {}).values():
             passos = sorted(p["detalhes"].get("passos", []), key=lambda s: (str(s.get("ordem") or "").zfill(4)))
             fluxos.append({"package": p["nome"], "passos": [s["nome"] for s in passos],
                            "trata_falha": any(s.get("proximo_ko") for s in passos)})
-        ctx.compartilhado["fluxos_odi"] = fluxos
-        res.mensagens.append("Objetos ODI: " + ", ".join(f"{k}={v}" for k, v in sorted(cont.items())))
-        kms = sorted({m["detalhes"].get("km") for m in cat.odi.get("ODI_MAPPING", {}).values() if m["detalhes"].get("km")})
+        ctx.compartilhado["fluxos_etl"] = fluxos
+        res.mensagens.append("Objetos ETL: " + ", ".join(f"{k}={v}" for k, v in sorted(cont.items())))
+        kms = sorted({m["detalhes"].get("km") for m in cat.ETL.get("ETL_MAPPING", {}).values() if m["detalhes"].get("km")})
         if kms:
             res.mensagens.append("KMs referenciados: " + ", ".join(kms))
         res.dados = {"por_tipo": cont, "fluxos": len(fluxos)}
@@ -138,7 +138,7 @@ class AgenteQA:
         dados = diagnosticos.DadosAnalise(
             catalogo=cat, fontes=diagnosticos.montar_fontes(cat), documentos=ctx.compartilhado.get("documentos", []),
             csvs=[a for a in ctx.compartilhado.get("artefatos", []) if a.tipo_detectado == "csv"],
-            mcp_habilitado=ctx.settings.mcp_oracle_habilitado,
+            mcp_habilitado=ctx.settings.mcp_dw_habilitado,
             nomenclatura=nomenclatura.contexto_de(cat, ctx.compartilhado.get("artefatos", []), ctx.compartilhado.get("documental")))
         diag, resumo_diag = diagnosticos.executar(dados)
         decl = dados.nomenclatura.declaracao
@@ -194,7 +194,7 @@ class AgenteQA:
                                       "evidencia": f"{ev.avaliados} objeto(s) avaliado(s) sem violações.",
                                       "justificativa": rotulo + (f". {_secao_fonte(r)}" if padrao_nomes else ""), "recomendacao": ""})
 
-        cat_tem = {"sql": bool(cat.todos_oracle()), "odi": bool(cat.todos_odi())}
+        cat_tem = {"sql": bool(cat.todos_dw()), "ETL": bool(cat.todos_etl())}
         achados_doc, dependentes = _achados_documentais(ctx, cat, cat_tem, regras)
 
         nomes_art = {a.id: a.nome_original for a in ctx.compartilhado.get("artefatos", [])}
@@ -226,7 +226,7 @@ class AgenteQA:
         por_origem: dict[str, dict] = {}
         for a in todos:
             por_origem.setdefault(a["origem"], Counter())[a["classificacao"]] += 1
-        tem_tecnico = cat_tem["sql"] or cat_tem["odi"]
+        tem_tecnico = cat_tem["sql"] or cat_tem["ETL"]
         ctx.compartilhado["qa"] = {"contagem": dict(cont), "contagem_por_origem": {k: dict(v) for k, v in por_origem.items()},
                                    "tem_tecnico": tem_tecnico, "artefatos_tecnicos": cat_tem,
                                    "verificacoes_dependentes": dependentes,
@@ -239,7 +239,7 @@ class AgenteQA:
         executadas = sum(1 for v in resumo_diag if v["situacao"] == "aplicada")
         nao_verif_regras = sum(1 for u in uso if u["situacao"] == "nao_verificavel")
         if not tem_tecnico:
-            res.mensagens.append("QA técnico não executável: nenhum SQL/DDL nem XML ODI no projeto. "
+            res.mensagens.append("QA técnico não executável: nenhum SQL/DDL nem XML ETL no projeto. "
                                  "Nenhuma reprovação ou conformidade técnica foi declarada.")
         res.mensagens.append(f"Verificações técnicas executadas: {executadas} de {len(resumo_diag)}; regras do catálogo avaliadas: "
                              f"{len(regras) - nao_verif_regras} de {len(regras)} ({len(aprovadas)} aprovada(s)); "
@@ -337,7 +337,7 @@ def _nomes_citados_fora_do_padrao(ctx: ContextoExecucao, regras: list) -> list[d
                                              + (f"simulação de {r.simulada}" if getattr(r, "simulada", "") else r.status.replace('_', ' '))
                                              + ("" if r.status == "aprovada" and not getattr(r, "simulada", "") else " — NÃO é padrão oficial")
                                              + f"), aplicada só ao nome escrito no documento. {_secao_fonte(r)}.",
-                            "recomendacao": "Confirmar no DDL ou no XML do ODI. Objetos existentes não precisam ser renomeados."})
+                            "recomendacao": "Confirmar no DDL ou no XML do ETL. Objetos existentes não precisam ser renomeados."})
             elif res.estado == "indeterminado":
                 indet.add(res.item.nome)
     if indet:
@@ -377,7 +377,7 @@ def _achados_documentais(ctx: ContextoExecucao, cat, cat_tem: dict, regras: list
                     "evidencia": i["evidencia"], "justificativa": "Consistência documental.",
                     "recomendacao": "Revisar o documento e alinhar com os responsáveis."})
     out += _nomes_citados_fora_do_padrao(ctx, regras or [])
-    dependentes = documental.verificacoes_dependentes(doc, cat_tem["sql"], cat_tem["odi"], cat)
+    dependentes = documental.verificacoes_dependentes(doc, cat_tem["sql"], cat_tem["ETL"], cat)
     for v in dependentes:
         if v["situacao"] not in ("pendente", "parcial"):
             continue
@@ -433,7 +433,7 @@ class AgenteRevisor:
         for a in arts:
             if a.status_extracao in ("erro", "nao_suportado"):
                 pend.append({"prioridade": "alta", "tipo": "ingestao", "descricao": f"Artefato '{a.nome_original}': {a.mensagem}"})
-            elif a.status_extracao == "parcial" and a.tipo_detectado in ("sql", "odi_xml"):
+            elif a.status_extracao == "parcial" and a.tipo_detectado in ("sql", "etl_xml"):
                 pend.append({"prioridade": "media", "tipo": "ingestao", "descricao": f"Extração parcial de '{a.nome_original}': {a.mensagem}"})
         for a in qa.get("achados", []):
             if a["classificacao"] == "erro_comprovado":
@@ -459,7 +459,7 @@ class AgenteRevisor:
                                       + ", ".join(f"{k} ({q})" for k, q in por_req.most_common()) + "."})
         if doc and not qa.get("tem_tecnico"):
             pend.append({"prioridade": "info", "tipo": "escopo_analise",
-                         "descricao": "Projeto com documentação apenas: QA técnico não executado; envie SQL/DDL e/ou XML ODI para a validação técnica."})
+                         "descricao": "Projeto com documentação apenas: QA técnico não executado; envie SQL/DDL e/ou XML ETL para a validação técnica."})
         cat = ctx.compartilhado.get("catalogo")
         if cat:
             sem_com = [t["nome"] for t in cat.tabelas.values() if not t.get("comentario")]

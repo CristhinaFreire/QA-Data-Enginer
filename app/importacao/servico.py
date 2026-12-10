@@ -53,10 +53,10 @@ from .pacote import (
 )
 
 FONTE = "pacote_local"
-FONTES_REMOTAS = ("jira", "sharepoint")
+FONTES_REMOTAS = ("external_origin", "local_dir")
 DIR_TEMP = "_importacoes"
 # chaves do resumo que pertencem à sessão (não são recalculadas por _resumo)
-RESUMO_FIXO = ("origens_remotas", "fontes", "referencias", "simulado", "projeto_jira", "vinculo", "finalidades", "fontes_vinculadas")
+RESUMO_FIXO = ("origens_remotas", "fontes", "referencias", "simulado", "projeto_external_origin", "vinculo", "finalidades", "fontes_vinculadas")
 PRIORIDADE_1 = {"markdown", "sql", "odi_xml"}
 
 
@@ -106,7 +106,7 @@ def classificar(db: Session, projeto_id: int | None, itens: list[ItemPacote]) ->
     ultimas: dict[str, ArtefatoOrigem] = {}
     shas_projeto: dict[str, int] = {}
     if projeto_id:
-        # as chaves das fontes remotas têm prefixo próprio (jira…:, sharepoint…:), então a identidade não colide
+        # as chaves das fontes remotas têm prefixo próprio (external_origin…:, local_dir…:), então a identidade não colide
         sub = (select(ArtefatoOrigem.chave_origem, func.max(ArtefatoOrigem.numero_versao).label("n"))
                .where(ArtefatoOrigem.projeto_id == projeto_id)
                .group_by(ArtefatoOrigem.chave_origem).subquery())
@@ -156,7 +156,7 @@ def classificar(db: Session, projeto_id: int | None, itens: list[ItemPacote]) ->
                      motivo="formato sem extrator; se incluído, o original é preservado como no Upload")
         else:
             d.update(situacao="novo", sugestao="incluir",
-                     motivo="prioridade 1 (Markdown, SQL, XML ODI)" if prioridade(it.tipo) == 1 else "formato suportado")
+                     motivo="prioridade 1 (Markdown, SQL, XML ETL)" if prioridade(it.tipo) == 1 else "formato suportado")
         if it.sha256 and it.sha256 not in primeira_por_sha and d["situacao"] not in SITUACOES_BLOQUEADAS:
             primeira_por_sha[it.sha256] = it.indice
         saida.append(d)
@@ -168,9 +168,9 @@ def criar_sessao(db: Session, *, nome_projeto: str, conteudo: bytes | None = Non
                  pacote_nome: str = "pacote.zip", modo: str = "novo_projeto", projeto_id: int | None = None,
                  entidade: str = "QA Local", responsavel: str = "", descricao: str = "", usuario: str = "",
                  limites: Limites | None = None, fonte: str = FONTE, origens_remotas: dict | None = None,
-                 ref_jira: str | None = None, link_sharepoint: str | None = None, extra_resumo: dict | None = None) -> Importacao:
+                 ref_external_origin: str | None = None, link_local_dir: str | None = None, extra_resumo: dict | None = None) -> Importacao:
     """``origens_remotas`` (0.7.0): caminho no pacote → identidade externa (fonte, chave, versão, URL) dos itens
-    obtidos do JIRA/SharePoint; o conteúdo segue o mesmo fluxo (prévia, revisão e confirmação) do pacote local."""
+    obtidos do EXTERNAL_ORIGIN/LOCAL_DIRECTORY; o conteúdo segue o mesmo fluxo (prévia, revisão e confirmação) do pacote local."""
     _exigir_disponivel(db)
     if fonte not in (FONTE, *FONTES_REMOTAS):
         raise ImportacaoErro("Fonte inválida.", 422)
@@ -207,7 +207,7 @@ def criar_sessao(db: Session, *, nome_projeto: str, conteudo: bytes | None = Non
                           responsavel=responsavel, descricao=descricao, fonte=fonte, estado="em_revisao",
                           pacote_nome=pacote_nome[:500], pacote_tipo=tipo, pacote_sha256=hashlib.sha256(conteudo).hexdigest(),
                           pacote_tamanho=len(conteudo), pacote_caminho=rel, criado_por=usuario,
-                          ref_jira=(ref_jira or None) and ref_jira[:100], link_sharepoint=(link_sharepoint or None) and link_sharepoint[:2000],
+                          ref_external_origin=(ref_external_origin or None) and ref_external_origin[:100], link_local_dir=(link_local_dir or None) and link_local_dir[:2000],
                           resumo={**(extra_resumo or {}), **({"origens_remotas": origens_remotas} if origens_remotas else {})})
         db.add(sess)
         db.flush()
@@ -235,7 +235,7 @@ def criar_sessao(db: Session, *, nome_projeto: str, conteudo: bytes | None = Non
 
 
 def _aplicar_origens(itens: list[ItemPacote], origens: dict) -> None:
-    """Substitui a identidade por caminho pela identidade externa (itens vindos do JIRA/SharePoint)."""
+    """Substitui a identidade por caminho pela identidade externa (itens vindos do EXTERNAL_ORIGIN/LOCAL_DIRECTORY)."""
     if not origens:
         return
     por_chave = {k.lower(): v for k, v in origens.items()}
@@ -403,39 +403,39 @@ def _gravar_json(caminho: Path, dados: dict) -> None:
 def _revalidar_origens_remotas(sess: Importacao, incluidos: list, usuario: str, db: Session | None = None) -> None:
     """Revalida na ORIGEM, antes da trava e de qualquer gravação, cada item remoto marcado para importar:
 
-    * JIRA (v0.8.0): projeto aprovado, categoria, criação no período aprovado e In Progress (ou, na regra 2026-12-04.1,
+    * EXTERNAL_ORIGIN (v0.8.0): projeto aprovado, categoria, criação no período aprovado e In Progress (ou, na regra 2026-12-04.1,
       vínculo ATIVO da demanda com o projeto de destino), fora de Pausado/Dependência, Team/Equipe, exclusões; anexo ainda na issue;
-    * SharePoint (v0.8.0, evolução Projetos): permissão (o item continua acessível), LOCALIZAÇÃO (continua dentro da pasta
+    * LOCAL_DIRECTORY (v0.8.0, evolução Projetos): permissão (o item continua acessível), LOCALIZAÇÃO (continua dentro da pasta
       descoberta) e VERSÃO (eTag igual ao baixado para a revisão);
-    * vínculo projeto JIRA → pasta (fluxo "Conectar ao JIRA"): o projeto continua aprovado e o vínculo continua válido,
+    * vínculo projeto EXTERNAL_ORIGIN → pasta (fluxo "Conectar ao EXTERNAL_ORIGIN"): o projeto continua aprovado e o vínculo continua válido,
       não ambíguo e apontando a MESMA pasta.
 
     Qualquer item inválido recusa a confirmação inteira (403); sem conseguir revalidar, também nada é gravado (503)."""
-    origens = [o for o in (_origem_do_item(sess, it) for it in incluidos) if o.get("fonte") in ("jira", "sharepoint")]
-    jira = [o for o in origens if o["fonte"] == "jira"]
-    sp = [o for o in origens if o["fonte"] == "sharepoint"]
-    if not (jira or sp):
+    origens = [o for o in (_origem_do_item(sess, it) for it in incluidos) if o.get("fonte") in ("external_origin", "local_dir")]
+    external_origin = [o for o in origens if o["fonte"] == "external_origin"]
+    sp = [o for o in origens if o["fonte"] == "local_dir"]
+    if not (external_origin or sp):
         return
     falhas: list[dict] = []
     try:
-        if jira:
-            from ..integracoes.jira.descoberta import revalidar_origens   # import tardio: a importação local não depende do JIRA
+        if external_origin:
+            from ..integracoes.external_origin.descoberta import revalidar_origens   # import tardio: a importação local não depende do EXTERNAL_ORIGIN
             vinculo_ativo = None      # regra 2026-12-04.1 (6b): o vínculo da demanda tem de continuar ativo NESTE projeto
             if db is not None and sess.modo == "projeto_existente" and sess.projeto_id:
                 from .. import fontes
                 destino = sess.projeto_id
-                vinculo_ativo = lambda pid, iid: pid == destino and fontes.vinculo_jira_ativo(db, pid, iid)   # noqa: E731
-            falhas += revalidar_origens(jira, usuario=usuario, vinculo_ativo=vinculo_ativo)
+                vinculo_ativo = lambda pid, iid: pid == destino and fontes.vinculo_external_origin_ativo(db, pid, iid)   # noqa: E731
+            falhas += revalidar_origens(external_origin, usuario=usuario, vinculo_ativo=vinculo_ativo)
         vinculos = {(o.get("vinculo") or {}).get("projeto_id"): o["vinculo"] for o in sp if (o.get("vinculo") or {}).get("projeto_id")}
         if vinculos:
-            from ..integracoes.jira.vinculo import revalidar as revalidar_vinculo
+            from ..integracoes.external_origin.vinculo import revalidar as revalidar_vinculo
             for pid, v in vinculos.items():
                 motivo = revalidar_vinculo(pid, v.get("assinatura") or "", usuario=usuario)
                 if motivo:
                     falhas.append({"caminho": f"vínculo do projeto {v.get('projeto_chave') or pid}", "motivo": motivo})
         if sp:
-            from ..integracoes.sharepoint.descoberta import revalidar_origens as revalidar_sharepoint
-            falhas += revalidar_sharepoint(sp, usuario=usuario)
+            from ..integracoes.local_dir.descoberta import revalidar_origens as revalidar_local_dir
+            falhas += revalidar_local_dir(sp, usuario=usuario)
     except IntegracaoErro as e:
         raise ImportacaoErro(f"Não foi possível revalidar os itens remotos na origem ({e}); nada foi gravado.", 503) from e
     if falhas:
@@ -464,7 +464,7 @@ def confirmar(db: Session, sessao_id: int, usuario: str = "", *, _falhar_no_item
         raise ImportacaoErro("Nenhum item marcado para importar.", 422)
     if sess.modo == "projeto_existente" and not (sess.projeto_id and db.get(Projeto, sess.projeto_id)):
         raise ImportacaoErro("O projeto de destino não existe mais.", 409)
-    _revalidar_origens_remotas(sess, incluidos, usuario, db)     # v0.8.0: escopo JIRA revalidado na origem, antes de gravar
+    _revalidar_origens_remotas(sess, incluidos, usuario, db)     # v0.8.0: escopo EXTERNAL_ORIGIN revalidado na origem, antes de gravar
 
     # (1) trava: só uma confirmação passa (UPDATE condicional obtém o bloqueio de escrita do SQLite)
     r = db.execute(update(Importacao).where(Importacao.id == sess.id, Importacao.estado == "em_revisao")
@@ -631,7 +631,7 @@ def sessao_dict(sess: Importacao, com_itens: bool = True) -> dict:
     for k in ("criado_em", "confirmado_em", "encerrado_em"):
         v = getattr(sess, k)
         d[k] = v.isoformat() if v else None
-    for k in ("ref_jira", "link_sharepoint"):
+    for k in ("ref_external_origin", "link_local_dir"):
         d[k] = getattr(sess, k)
     if com_itens:
         remotas = {o.get("chave_origem"): o for o in ((sess.resumo or {}).get("origens_remotas") or {}).values()}

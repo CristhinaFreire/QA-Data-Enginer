@@ -54,7 +54,7 @@ regras:
         tipo: nao_aplicavel
         artefatos:
           - nome: mapa.xml
-            conteudo: &odi_conforme |
+            conteudo: &etl_conforme |
               <?xml version="1.0" encoding="UTF-8"?>
               <!-- ARTEFATO SINTÉTICO: não é um export real. -->
               <SunopsisExport>
@@ -156,13 +156,13 @@ regras:
             conteudo: |
               CREATE TABLE DIM_CLIENTE_SINT (SK_CLIENTE NUMBER(10), NM_CLIENTE VARCHAR2(100));
               INSERT INTO DIM_CLIENTE_SINT SELECT * FROM DIM_CLIENTE_SINT;
-  ODI-DOC-001:
+  ETL-DOC-001:
     casos:
       - nome: "Mapping e package com descrição"
         tipo: positivo
         artefatos:
           - nome: conforme.xml
-            conteudo: *odi_conforme
+            conteudo: *etl_conforme
       - nome: "Mapping sem descrição"
         tipo: negativo
         objetos: [MAP_DIM_SINTETICA]
@@ -183,19 +183,19 @@ regras:
                 <Field name="Description" type="java.lang.String"><![CDATA[Orquestra a carga sintética.]]></Field>
               </Object>
               </SunopsisExport>
-      - nome: "Projeto sem export ODI"
+      - nome: "Projeto sem export ETL"
         tipo: nao_aplicavel
         artefatos:
           - nome: so_ddl.sql
             conteudo: |
               CREATE TABLE DIM_PRODUTO_SINT (SK_PRODUTO NUMBER(10) NOT NULL);
-  ODI-NOM-001:
+  ETL-NOM-001:
     casos:
       - nome: "Mapping com prefixo MAP_"
         tipo: positivo
         artefatos:
           - nome: conforme.xml
-            conteudo: *odi_conforme
+            conteudo: *etl_conforme
       - nome: "Mapping sem o prefixo"
         tipo: negativo
         objetos: [CARGA_DIM_SINTETICA]
@@ -213,7 +213,7 @@ regras:
                 <Field name="Description" type="java.lang.String"><![CDATA[Carrega a dimensão sintética.]]></Field>
               </Object>
               </SunopsisExport>
-      - nome: "Projeto sem export ODI"
+      - nome: "Projeto sem export ETL"
         tipo: nao_aplicavel
         artefatos:
           - nome: so_ddl.sql
@@ -228,7 +228,7 @@ regras:
 # sem_conforme: o critério só aponta divergência (restrição ou pendência do documento) — limitação registrada, exibida na ficha.
 tipos:
   nomenclatura:
-  - descricao: Objetos Oracle
+  - descricao: Objetos DW
     verificacao:
       tipo: nomenclatura
       alvo:
@@ -278,11 +278,11 @@ tipos:
       objetos:
       - SINTETICA
       - VW_SINTETICA
-  - descricao: Objetos ODI
+  - descricao: Objetos ETL
     verificacao:
       tipo: nomenclatura
       alvo:
-      - ODI_MAPPING
+      - ETL_MAPPING
       padrao: ^MAP_[A-Z0-9_]+$
     casos:
     - nome: Mapping com o prefixo
@@ -426,10 +426,10 @@ tipos:
 tipos_reaproveitam_casos_da_regra:
   tipo_dado_proibido: MOD-TIP-001
   comentario_obrigatorio: DOC-001
-  descricao_odi_obrigatoria: ODI-DOC-001
+  descricao_etl_obrigatoria: ETL-DOC-001
 criterios:
   geral_caixa:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 2
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 2
     casos:
     - nome: Maiúsculas, separação por _ e sem espaço
       artefatos:
@@ -446,7 +446,7 @@ criterios:
         fatGesad: divergente
         LP_ CAMPANHA: divergente
   geral_copia:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 2
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 2
     casos:
     - nome: Sem cópia, backup, teste, data ou nome de pessoa
       artefatos:
@@ -469,7 +469,7 @@ criterios:
         BI_COD_2026: conforme
         DUORG_COD_MASCARA_6_I: conforme
   temporario_ciclo:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 2
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 2
     casos:
     - nome: Temporário de desenvolvimento ainda presente depois do encerramento
       artefatos:
@@ -485,7 +485,7 @@ criterios:
     sem_conforme: 'A regra é uma restrição (o objeto temporário deve ser apagado ao final): só há divergência a apontar, e ela depende de a declaração de escopo informar
       que o desenvolvimento foi encerrado. Sem essa informação o resultado é indeterminado.'
   sigla:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 3
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 3
     casos:
     - nome: Sigla repetida e sigla fora do formato; cadastro de siglas incompleto
       artefatos:
@@ -513,7 +513,7 @@ criterios:
         DIM_A: divergente
     nota: A unicidade só é confirmada quando a declaração informa que o cadastro de siglas está completo.
   tabela_funcao:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 4
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 4
     casos:
     - nome: Prefixo ou sufixo conforme a função declarada da tabela (exemplos do documento)
       artefatos:
@@ -603,7 +603,7 @@ criterios:
         LOG_EXEC_BI_COMPRAS: conforme
         EXEC_BI_COMPRAS_LOG: divergente
   ods_sufixo_s:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 4
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 4
     casos:
     - nome: ODS nova com sufixo _S; ODS existente é preservada
       artefatos:
@@ -617,7 +617,7 @@ criterios:
         ODS_LEGADA_S: inaplicavel
     sem_conforme: 'A regra é uma restrição provisória (não criar ODS nova com sufixo _S): só há divergência a apontar.'
   ods_delta:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 4
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 4
     casos:
     - nome: ODS delta com mapping MINUS e colunas da base
       artefatos:
@@ -653,7 +653,7 @@ criterios:
           \      funcao: ods_delta\n  colunas_vigencia:\n    ODS_CLIENTES:\n    - DT_INI_VIG\n    - DT_FIM_VIG\n"
       estados:
         ODS_CLIENTES_M: divergente
-    - nome: Sem o export ODI não há como concluir
+    - nome: Sem o export ETL não há como concluir
       artefatos:
       - nome: ddl.sql
         conteudo: 'CREATE TABLE ODS_CLIENTES (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80), DT_INI_VIG DATE, DT_FIM_VIG DATE);
@@ -664,9 +664,9 @@ criterios:
           \      funcao: ods_delta\n  colunas_vigencia:\n    ODS_CLIENTES:\n    - DT_INI_VIG\n    - DT_FIM_VIG\n"
       estados:
         ODS_CLIENTES_M: indeterminado
-    nota: Exige o DDL da tabela base, o export ODI do mapping e as colunas de vigência declaradas; sem eles, indeterminado.
+    nota: Exige o DDL da tabela base, o export ETL do mapping e as colunas de vigência declaradas; sem eles, indeterminado.
   coluna_funcao:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 5
     casos:
     - nome: Prefixo da coluna pela função declarada
       artefatos:
@@ -705,7 +705,7 @@ criterios:
         FAT_T.SEM_FUNCAO: indeterminado
     nota: Só avalia colunas cuja função foi declarada; colunas de ODS ficam pendentes no próprio documento (PEND-13).
   coluna_controle:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 5
     casos:
     - nome: Nomes das colunas de controle
       artefatos:
@@ -725,7 +725,7 @@ criterios:
         DIM_H.FL_ATUAL: divergente
     nota: Confere o nome das colunas de controle declaradas; não torna nenhuma delas obrigatória.
   chave_dimensao:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 5
     casos:
     - nome: Chave primária da dimensão chama-se ID
       artefatos:
@@ -745,7 +745,7 @@ criterios:
         DIM_CR: conforme
         DIM_RUIM: divergente
   chave_fato:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 5
     casos:
     - nome: 'Chaves da fato: D<SIGLA>_ID e DT_ID'
       artefatos:
@@ -769,7 +769,7 @@ criterios:
         FAT_DUAS.DATA_REF: divergente
     nota: Fato com mais de uma chave de data fica indeterminada (o documento não define a composição).
   constraint_nome:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 6
     casos:
     - nome: PK, UK e CK com a sigla da tabela
       artefatos:
@@ -802,7 +802,7 @@ criterios:
         DIM_CUR.DCUR_STATUS_CK: conforme
     nota: Depende da sigla da tabela na declaração; sem ela, indeterminado.
   fk_nome:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 6
     casos:
     - nome: FK fora do formato é apontada; exemplos do documento não são reprovados
       artefatos:
@@ -819,7 +819,7 @@ criterios:
     sem_conforme: O documento traz dois exemplos de FK com composições diferentes (pendências PEND-04 e PEND-05). A aplicação aponta a FK que não termina em _FK,
       mas não declara conformidade enquanto a equipe não decidir a composição.
   constraint_explicita:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 6
     casos:
     - nome: Constraint sem nome ou com nome gerado (SYS_C…)
       artefatos:
@@ -834,7 +834,7 @@ criterios:
         DIM_A.SYS_C0012345: divergente
         DIM_B.DB_PK: conforme
   indice_nome:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 6
     casos:
     - nome: 'Índice simples: <SIGLA>_<COLUNA>_I'
       artefatos:
@@ -861,7 +861,7 @@ criterios:
         FAT_MC_DT_COMP_I: indeterminado
     nota: Índice composto e índice de tabela sem sigla declarada ficam indeterminados (o documento não define).
   sequence_nome:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 6
     casos:
     - nome: Sequences de dimensão e de ODS (exemplos do documento)
       artefatos:
@@ -897,7 +897,7 @@ criterios:
         SEQ_DPREDIOS: divergente
     nota: Depende de a declaração informar a tabela da sequence.
   programa_oracle:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 7
     casos:
     - nome: 'Packages: BI_<ASSUNTO>_PCK'
       artefatos:
@@ -973,7 +973,7 @@ criterios:
         tipos:
         - TRIGGER
   view_nome:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 7
     casos:
     - nome: Views do DDA_BI, DDA_BIDW e DDA_IIF terminam em _VW
       artefatos:
@@ -992,7 +992,7 @@ criterios:
         VW_PRODUCAO: divergente
     nota: Não avalia views do DDA_SSBI (ORA-NOM-013); sem schema informado, indeterminado.
   plsql_identificador:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 7
     casos:
     - nome: Variáveis v_ e parâmetros p_
       artefatos:
@@ -1014,7 +1014,7 @@ criterios:
         P_DATA: indeterminado
     nota: 'Identificadores em maiúsculas (V_, P_) ficam indeterminados: a caixa é pendência do documento (PEND-10).'
   view_ssbi_nome:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 7
     casos:
     - nome: 'Views de consumo: SSBI_<DIM ou FAT>_<NOME>_VW, sem CLEANED'
       artefatos:
@@ -1040,7 +1040,7 @@ criterios:
         SSBI_DIM_LEGADA_CLEANED_VW: inaplicavel
     nota: View de consumo que não é DIM nem FAT fica indeterminada (caso sem enquadramento no documento).
   ssbi_colunas:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 8
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 8
     casos:
     - nome: 'Colunas das views do DDA_SSBI: nome de negócio, chaves técnicas'
       artefatos:
@@ -1071,7 +1071,7 @@ criterios:
         SSBI_FAT_RAZAO_VW.DCR_ID: conforme
     nota: Depende de a declaração classificar as colunas (chave, hierarquia, técnica); há pendências no documento (PEND-08, PEND-12).
   ssbi_vocabulario:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 8
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 8
     casos:
     - nome: Vocabulário das colunas expostas
       artefatos:
@@ -1105,7 +1105,7 @@ criterios:
         SSBI_DIM_UNIDADES_ORG_VW.Descrição do Serviço: conforme
         SSBI_DIM_UNIDADES_ORG_VW.CR Código 1: indeterminado
   ssbi_uso:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 8
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 8
     casos:
     - nome: Só entram as colunas usadas no relatório
       artefatos:
@@ -1130,10 +1130,10 @@ criterios:
         SSBI_DIM_UNIDADES_ORG_VW.Valor Crédito: divergente
         SSBI_DIM_UNIDADES_ORG_VW.Situação Empresa: indeterminado
     nota: Só conclui para as colunas que a declaração lista como usadas ou não usadas no relatório.
-  odi_projeto:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_projeto:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: 'Projeto ODI: PRJ_<BI, INTEGRACAO ou REPLICACAO>_<ASSUNTO>'
+    - nome: 'Projeto ETL: PRJ_<BI, INTEGRACAO ou REPLICACAO>_<ASSUNTO>'
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
@@ -1163,10 +1163,10 @@ criterios:
         PRJ_INTEGRACAO_SGE: conforme
         PRJ_REPLICACAO_RM: conforme
         PRJ_DW_TRANSPORTE: divergente
-  odi_pasta:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_pasta:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: Pasta ODI com nome do assunto
+    - nome: Pasta ETL com nome do assunto
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
@@ -1195,10 +1195,10 @@ criterios:
         DIMENSOES: conforme
         FATOS: conforme
         Primeira Pasta: divergente
-  odi_modelo:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_modelo:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: 'Modelo ODI: MOD_<SCHEMA>'
+    - nome: 'Modelo ETL: MOD_<SCHEMA>'
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
@@ -1226,10 +1226,10 @@ criterios:
       estados:
         MOD_DDA_BIDW: conforme
         MOD_BIDW: divergente
-  odi_loadplan:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_loadplan:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: 'Load Plan ODI: LP_<NOME>'
+    - nome: 'Load Plan ETL: LP_<NOME>'
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
@@ -1257,8 +1257,8 @@ criterios:
       estados:
         LP_ODS_DIARIA: conforme
         CARGA_DIARIA: divergente
-  odi_mapping:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_mapping:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
     - nome: 'Mappings: MAP_<DIM ou FAT>_<DESTINO> e MAP_<SISTEMA>_<NOME>'
       artefatos:
@@ -1292,10 +1292,10 @@ criterios:
         MAP_DIM_GESAD_VEICULO: indeterminado
         MAP_ODS_CLIENTES_MINUS: inaplicavel
     nota: 'Mapping de DW: a composição depois de MAP_<DIM ou FAT>_ é pendência do documento (PEND-06).'
-  odi_procedure:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_procedure:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: 'Procedures ODI: PRC_<NOME>'
+    - nome: 'Procedures ETL: PRC_<NOME>'
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpTrt"><Field
@@ -1310,10 +1310,10 @@ criterios:
       estados:
         PRC_TRUNCATE_FATO: conforme
         BI_X_PRC: divergente
-  odi_package:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_package:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: 'Packages ODI: PKG_<NOME>'
+    - nome: 'Packages ETL: PKG_<NOME>'
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpTrt"><Field
@@ -1328,10 +1328,10 @@ criterios:
       estados:
         PKG_FAT_GESAD: conforme
         BI_GESAD_PCK: divergente
-  odi_variavel:
-    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+  etl_variavel:
+    fonte: Padrão de Nomenclatura · ETL e DW — proposta v0.1, seção 9
     casos:
-    - nome: 'Variáveis ODI: V_<NOME>'
+    - nome: 'Variáveis ETL: V_<NOME>'
       artefatos:
       - nome: export.xml
         conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpTrt"><Field

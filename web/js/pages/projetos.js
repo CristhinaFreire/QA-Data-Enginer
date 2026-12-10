@@ -11,22 +11,22 @@ export async function render(view, partes, vivo) {
   const projetos = await api('/projetos');
   if (!vivo()) return;
   view.innerHTML = `<div class="entrada-grid" role="group" aria-label="Como começar um projeto">
-      <section class="card entrada-card entrada-principal" id="cartao-jira">
-        <h2>Conectar ao JIRA</h2>
+      <section class="card entrada-card entrada-principal" id="cartao-origem externa">
+        <h2>Conectar ao origem externa</h2>
         <p class="card-sub">Consulte os projetos autorizados da Equipe Engenharia de Dados, veja andamento, contexto e documentação e selecione arquivos para análise.</p>
-        <div class="row mt-12"><a class="btn btn-primary" href="#/jira" id="conectar-jira">Escolher projeto JIRA</a></div>
+        <div class="row mt-12"><a class="btn btn-primary" href="#/origem externa" id="conectar-origem externa">Escolher projeto origem externa</a></div>
       </section>
       <section class="card entrada-card" id="cartao-manual">
         <h2>Importação manual</h2>
-        <p class="card-sub">Crie um projeto e envie os arquivos (ZIP, pasta ou arquivos avulsos). Não exige vínculo com JIRA ou SharePoint.</p>
+        <p class="card-sub">Crie um projeto e envie os arquivos (ZIP, pasta ou arquivos avulsos). Não exige vínculo com origem externa ou diretório externo.</p>
         <div class="row mt-12"><button class="btn" id="novo">+ Novo projeto</button><a class="btn" href="#/importar">${ICO.upload} Importar pacote</a></div>
       </section>
     </div>
     <div class="card">
-    <div class="card-head"><div><h2>Seus projetos</h2><p class="card-sub">Um projeto pode conter apenas um export ODI, apenas scripts SQL ou qualquer combinação de arquivos.</p></div></div>
+    <div class="card-head"><div><h2>Seus projetos</h2><p class="card-sub">Um projeto pode conter apenas um export ETL, apenas scripts SQL ou qualquer combinação de arquivos.</p></div></div>
     <div id="lista"></div></div>`;
   view.querySelector('#lista').innerHTML = projetos.length ? tabela([
-    { t: 'Projeto', r: p => `<a href="#/projetos/${p.id}"><b>${esc(p.nome)}</b></a>${p.vinculo?.projeto_jira ? ` <span class="badge b-jira" title="Importado pelo fluxo Conectar ao JIRA">JIRA ${esc(p.vinculo.projeto_jira.chave || '')}</span>` : ''}${seloFontes(p.fontes)}<div class="muted small">${esc(p.descricao).slice(0, 120)}</div>` },
+    { t: 'Projeto', r: p => `<a href="#/projetos/${p.id}"><b>${esc(p.nome)}</b></a>${p.vinculo?.projeto_jira ? ` <span class="badge b-origem externa" title="Importado pelo fluxo Conectar ao origem externa">origem externa ${esc(p.vinculo.projeto_jira.chave || '')}</span>` : ''}${seloFontes(p.fontes)}<div class="muted small">${esc(p.descricao).slice(0, 120)}</div>` },
     { t: 'Entidade', k: 'entidade' }, { t: 'Responsável', k: 'responsavel' }, { t: 'Status', r: p => badge(p.status) },
     { t: 'Artefatos', k: 'artefatos', cls: 'right' }, { t: 'Objetos', k: 'objetos', cls: 'right' },
     { t: 'Última análise', r: p => p.ultima_analise ? `${fmtData(p.ultima_analise.iniciado_em)} ${badge(p.ultima_analise.modo)}` : '<span class="muted">—</span>' },
@@ -68,8 +68,8 @@ function proximaAcao(arts, ult) {
   return { chave: 'resultados', titulo: 'Consulte os resultados', texto: `A análise #${ult.id} cobre todos os artefatos enviados.` };
 }
 
-/** Selo com a quantidade de fontes vinculadas (demandas JIRA e pastas SharePoint) confirmadas no projeto. */
-const seloFontes = (f) => f && (f.jira || f.sharepoint) ? ` <span class="badge b-info" title="Fontes vinculadas ao projeto">${f.jira ? `${f.jira} JIRA` : ''}${f.jira && f.sharepoint ? ' · ' : ''}${f.sharepoint ? `${f.sharepoint} SharePoint` : ''}</span>` : '';
+/** Selo com a quantidade de fontes vinculadas (demandas origem externa e pastas diretório externo) confirmadas no projeto. */
+const seloFontes = (f) => f && (f.origem externa || f.diretório externo) ? ` <span class="badge b-info" title="Fontes vinculadas ao projeto">${f.origem externa ? `${f.origem externa} origem externa` : ''}${f.origem externa && f.diretório externo ? ' · ' : ''}${f.diretório externo ? `${f.diretório externo} diretório externo` : ''}</span>` : '';
 const ABAS = ['geral', 'fontes', 'artefatos', 'analises', 'qualidade', 'historico'];
 
 async function abaAnalises(body, id) {
@@ -129,10 +129,10 @@ async function detalhe(view, id, vivo, aba) {
       <div class="card-head"><div><h2>${esc(p.nome)} ${badge(p.status)}</h2>
         <p class="card-sub">${esc(p.entidade)} · Responsável: ${esc(p.responsavel || '—')} · Criado em ${fmtData(p.criado_em)}</p></div></div>
       ${p.descricao ? `<p class="proj-desc">${esc(p.descricao)}</p>` : ''}
-      ${p.vinculo?.projeto_jira?.id ? `<p class="small">Vinculado ao projeto JIRA <a href="#/jira/${esc(p.vinculo.projeto_jira.id)}"><b>${esc(p.vinculo.projeto_jira.chave)}</b></a>
-        <span class="muted">(id ${esc(p.vinculo.projeto_jira.id)})</span>${p.vinculo.pasta ? ` · pasta SharePoint <span class="quebra">${esc(p.vinculo.pasta)}</span> <span class="muted">(${esc(p.vinculo.fonte_vinculo_texto || p.vinculo.fonte_vinculo || '')})</span>` : ''}
+      ${p.vinculo?.projeto_jira?.id ? `<p class="small">Vinculado ao projeto origem externa <a href="#/origem externa/${esc(p.vinculo.projeto_jira.id)}"><b>${esc(p.vinculo.projeto_jira.chave)}</b></a>
+        <span class="muted">(id ${esc(p.vinculo.projeto_jira.id)})</span>${p.vinculo.pasta ? ` · pasta diretório externo <span class="quebra">${esc(p.vinculo.pasta)}</span> <span class="muted">(${esc(p.vinculo.fonte_vinculo_texto || p.vinculo.fonte_vinculo || '')})</span>` : ''}
         · última importação ${fmtData(p.vinculo.confirmado_em)}</p>` : ''}
-      ${p.fontes && (p.fontes.jira || p.fontes.sharepoint) ? `<p class="small">Fontes vinculadas:${seloFontes(p.fontes)} <a href="#/projetos/${id}/fontes">ver fontes</a></p>` : ''}
+      ${p.fontes && (p.fontes.origem externa || p.fontes.diretório externo) ? `<p class="small">Fontes vinculadas:${seloFontes(p.fontes)} <a href="#/projetos/${id}/fontes">ver fontes</a></p>` : ''}
       <ol class="jornada" aria-label="Jornada do projeto">
         ${etapa(1, 'Projeto', true, false, `criado em ${fmtData(p.criado_em)}`)}
         ${etapa(2, 'Artefatos', arts.length > 0, prox.chave === 'enviar', arts.length ? `${arts.length} arquivo(s)${falhas ? ` · ${falhas} com falha na extração` : ''}` : 'nenhum arquivo enviado')}
@@ -149,7 +149,7 @@ async function detalhe(view, id, vivo, aba) {
   const geral = `<div class="grid grid-2">
       <div class="card"><div class="card-head"><div><h2>Última análise</h2></div>${ult ? `<a class="btn btn-sm" href="#/qa?projeto=${id}&analise=${ult.id}">Ver QA</a>` : ''}</div>
         ${ult ? `<div class="small muted mb-8">#${ult.id} · ${fmtData(ult.iniciado_em)} · ${badge(ult.modo)} ${badge(ult.status)} · ${ult.pendencias_qtd} pendência(s)</div>${barra(ult.contagem)}
-          <div class="row mt-12"><a class="btn btn-sm" href="#/documentacao?projeto=${id}">Documentação</a><a class="btn btn-sm" href="#/oracle?projeto=${id}">Objetos Oracle</a><a class="btn btn-sm" href="#/odi?projeto=${id}">Objetos ODI</a></div>`
+          <div class="row mt-12"><a class="btn btn-sm" href="#/documentacao?projeto=${id}">Documentação</a><a class="btn btn-sm" href="#/DW?projeto=${id}">Objetos DW</a><a class="btn btn-sm" href="#/ETL?projeto=${id}">Objetos ETL</a></div>`
           : '<div class="muted">Nenhuma análise executada.</div>'}</div>
       <div class="card"><div class="card-head"><div><h2>Resumo de artefatos</h2></div><div class="row"><a class="btn btn-sm" href="#/importar?projeto=${id}">Importar pacote</a><a class="btn btn-sm" href="#/upload?projeto=${id}">Enviar artefatos</a></div></div>
         ${arts.length ? `<div class="resumo-arts"><span class="muted small">Por tipo</span><div class="row">${porTipo.map(([k, v]) => `<span class="badge b-info">${esc(k)}: ${v}</span>`).join(' ')}</div>
@@ -169,7 +169,7 @@ async function detalhe(view, id, vivo, aba) {
         api(`/analises/${ult.id}`).then(a => pipe(pipelineExecucao(a.log_agentes))).catch(() => pipe('<div class="muted small">Log da execução indisponível.</div>'));
       }
     } },
-    { id: 'fontes', t: 'Fontes vinculadas', n: p.fontes ? p.fontes.jira + p.fontes.sharepoint : undefined,
+    { id: 'fontes', t: 'Fontes vinculadas', n: p.fontes ? p.fontes.origem externa + p.fontes.diretório externo : undefined,
       render: (body) => { renderFontes(body, p, () => recarregar('fontes')).catch(falhou(body)); } },
     { id: 'artefatos', t: 'Artefatos', n: arts.length, render: (body) => {
       body.innerHTML = `<div class="card"><div class="card-head"><div><h2>Artefatos (${arts.length})</h2><p class="card-sub">Originais preservados com hash SHA-256. Origem e versão em cada linha; detalhes técnicos ao expandir.</p></div>
@@ -187,8 +187,8 @@ async function detalhe(view, id, vivo, aba) {
   };
 }
 
-const FONTE_ORIGEM = { pacote_local: 'importado', jira: 'JIRA', sharepoint: 'SharePoint' };
-const FONTE_DESC = { pacote_local: 'pacote local', jira: 'JIRA', sharepoint: 'SharePoint' };
+const FONTE_ORIGEM = { pacote_local: 'importado', origem externa: 'origem externa', diretório externo: 'diretório externo' };
+const FONTE_DESC = { pacote_local: 'pacote local', origem externa: 'origem externa', diretório externo: 'diretório externo' };
 const ROT_EXTRACAO = { ok: 'Extraído', parcial: 'Parcial', erro: 'Erro', nao_suportado: 'Não suportado', pendente: 'Pendente' };
 const rotuloSt = (k) => ROT_EXTRACAO[k] || k;
 

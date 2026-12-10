@@ -9,7 +9,7 @@ Ordem (vale a primeira condição atendida; os índices são comparados SEM arre
 
 Criticidade e bloqueio são conceitos distintos: uma regra crítica não é bloqueante por ser crítica. O bloqueio é o que a
 política aprovada define — lista de regras, severidades (se a política quiser), gatilhos e diagnósticos.
-O resultado não autoriza implantação nem altera situação no JIRA.
+O resultado não autoriza implantação nem altera situação no origem externa.
 """
 from __future__ import annotations
 

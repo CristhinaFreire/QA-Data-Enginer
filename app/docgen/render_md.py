@@ -37,7 +37,7 @@ def gerar_markdown(doc: DocumentoTecnico) -> str:
     out = ["# DOCUMENTAÇÃO TÉCNICA", "", f"> {doc.equipe}", "", f"# {doc.titulo}", ""]
     if doc.preliminar:
         out += ["> **Documento PRELIMINAR**: baseado apenas em documentos de contexto; estruturas e fluxos não foram "
-                "confirmados por SQL/DDL, XML ODI ou consulta Oracle.", ""]
+                "confirmados por SQL/DDL, XML ETL ou consulta DW.", ""]
     out += [_inline(doc.subtitulo), "", "| Item | Valor |", "|---|---|"]
     out += [f"| {k} | {_inline(v, True)} |" for k, v in doc.ficha]
     out += ["", _inline(doc.introducao), ""]

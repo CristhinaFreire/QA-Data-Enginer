@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import CATEGORIAS_REGRA, SEVERIDADES, STATUS_REGRA, Regra, RegraVersao
 from ..rules import service
-from ..rules.engine import ALVOS_ODI, ALVOS_ORACLE, METODOS, PARAMETRO_HIBRIDO, TIPOS_VERIFICACAO
+from ..rules.engine import ALVOS_ODI, ALVOS_DW, METODOS, PARAMETRO_HIBRIDO, TIPOS_VERIFICACAO
 from ..rules.nomenclatura import ESCOPO_SCHEMAS
 from .deps import (bloquear_caminho_antigo, caminhos_antigos_permitidos, get_db, iso, modo_governanca, obter_ou_404,
                    usuario_atual)
@@ -70,7 +70,7 @@ def _erro(e: Exception):
 @router.get("/meta")
 def meta():
     return {"categorias": CATEGORIAS_REGRA, "status": STATUS_REGRA, "severidades": SEVERIDADES,
-            "tipos_verificacao": TIPOS_VERIFICACAO, "alvos": {"dw": ALVOS_ORACLE, "etl": ALVOS_ODI},
+            "tipos_verificacao": TIPOS_VERIFICACAO, "alvos": {"dw": ALVOS_DW, "etl": ALVOS_ODI},
             "metodos_verificacao": METODOS, "parametro_hibrido": PARAMETRO_HIBRIDO,
             "nomenclatura": {"schemas_do_padrao": list(ESCOPO_SCHEMAS)},
             "transicoes": {k: sorted(v) for k, v in service.TRANSICOES.items()}}

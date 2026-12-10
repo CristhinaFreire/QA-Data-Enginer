@@ -115,7 +115,7 @@ def avaliar_em_memoria(verificacao: dict, artefatos: list[dict]):
                              tipo_detectado=det.tipo, status_extracao=res.status, texto_extraido=res.texto or "",
                              metadados=dict(res.metadados or {})))
         for o in res.objetos:
-            objs.append(ObjetoTecnico(id=len(objs) + 1, projeto_id=0, artefato_id=i, plataforma=o.get("plataforma", "oracle"), tipo=o["tipo"],
+            objs.append(ObjetoTecnico(id=len(objs) + 1, projeto_id=0, artefato_id=i, plataforma=o.get("plataforma", "DW"), tipo=o["tipo"],
                                       esquema=o.get("esquema", ""), nome=o.get("nome") or "(sem nome)", linha=o.get("linha"),
                                       detalhes=o.get("detalhes", {})))
     cat = cat_mod.construir(arts, objs)
@@ -177,7 +177,7 @@ def executar(codigo: str, verificacao: dict, conteudo: dict | None = None) -> di
 # Além disso, cada VERSÃO aprovada tem os seus parâmetros conferidos e, quando a regra traz exemplos em SQL, eles são
 # executados como conferência complementar: exemplo que contradiz o critério impede a ativação.
 PARAMETRIZAVEIS = ("nomenclatura", "colunas_obrigatorias", "padrao_proibido", "padrao_obrigatorio", "tipo_dado_proibido",
-                   "comentario_obrigatorio", "descricao_odi_obrigatoria", "constraint_nomeada")
+                   "comentario_obrigatorio", "descricao_etl_obrigatoria", "constraint_nomeada")
 ATIVA, FALHA, AGUARDA, LIMITACAO = "ativa", "falha_verificacao", "aguardando_aplicacao", "limitacao"
 CONTEXTUAL = "contextual"   # critério sem validador: aprovado e disponível para a análise contextual (IA); nunca "ativa no QA"
 FAMILIA_CONTEXTUAL = "tipo:analise_contextual"
@@ -190,7 +190,7 @@ RESP_APLICACAO = "Aplicação (desenvolvimento)"
 RESP_PROPONENTE = "Quem propôs ou aprovou a regra"
 LIMITACAO_PADRAO_NOMES = ("Critério do Padrão de Nomenclatura: vale só para objetos novos. O resultado só é conclusivo quando quem executa a "
                           "análise declara, em Nova análise, que os objetos são novos (ou o envio traz a declaração de escopo nomenclatura_qa, "
-                          "ou a data de criação no ODI); sem isso, a análise registra aplicabilidade indeterminada, nunca não conformidade.")
+                          "ou a data de criação no ETL); sem isso, a análise registra aplicabilidade indeterminada, nunca não conformidade.")
 
 
 def familia_de(verificacao: dict | None) -> str:
@@ -271,7 +271,7 @@ def comprovar_validador(familia: str) -> dict:
 
 def conferir_parametros(conteudo: dict) -> list[dict]:
     """Conferências dos parâmetros DESTA versão da regra: obrigatórios, expressões, valores e compatibilidade com a tecnologia."""
-    from ..rules.engine import ALVOS_ODI, ALVOS_ORACLE, TIPOS_VERIFICACAO, VerificacaoInvalida, validar_verificacao
+    from ..rules.engine import ALVOS_ODI, ALVOS_DW, TIPOS_VERIFICACAO, VerificacaoInvalida, validar_verificacao
     v = (conteudo or {}).get("verificacao") or {}
     categoria = (conteudo or {}).get("categoria") or ""
     out = []
@@ -294,22 +294,22 @@ def conferir_parametros(conteudo: dict) -> list[dict]:
             reg("A expressão do critério distingue alguma coisa", False, f"'{k}' casa com texto vazio: aceitaria (ou apontaria) qualquer conteúdo")
     alvos = [str(a).upper() for a in v.get("alvo") or []]
     if alvos:
-        odi, ora = [a for a in alvos if a in ALVOS_ODI], [a for a in alvos if a in ALVOS_ORACLE]
-        if categoria == "odi" and ora:
-            reg("Tipo de objeto compatível com a tecnologia da regra", False, f"regra de ODI com objeto(s) Oracle: {', '.join(ora)}")
-        elif categoria == "oracle" and odi:
-            reg("Tipo de objeto compatível com a tecnologia da regra", False, f"regra de Oracle com objeto(s) ODI: {', '.join(odi)}")
+        ETL, ora = [a for a in alvos if a in ALVOS_ODI], [a for a in alvos if a in ALVOS_DW]
+        if categoria == "ETL" and ora:
+            reg("Tipo de objeto compatível com a tecnologia da regra", False, f"regra de ETL com objeto(s) DW: {', '.join(ora)}")
+        elif categoria == "DW" and ETL:
+            reg("Tipo de objeto compatível com a tecnologia da regra", False, f"regra de DW com objeto(s) ETL: {', '.join(ETL)}")
         else:
             reg("Tipo de objeto compatível com a tecnologia da regra", True, ", ".join(alvos))
         if tipo == "padrao_obrigatorio":
-            fora = [a for a in alvos if a not in ("PROCEDURE", "FUNCTION", "PACKAGE", "PACKAGE BODY", "TRIGGER", "ODI_PROCEDURE")]
+            fora = [a for a in alvos if a not in ("PROCEDURE", "FUNCTION", "PACKAGE", "PACKAGE BODY", "TRIGGER", "ETL_PROCEDURE")]
             reg("Operação compatível com o tipo de objeto", not fora, "este tipo só examina o código de programas" + (f"; não se aplica a {', '.join(fora)}" if fora else ""))
-        if tipo == "descricao_odi_obrigatoria":
-            reg("Operação compatível com o tipo de objeto", not ora, "este tipo só examina objetos ODI" + (f"; não se aplica a {', '.join(ora)}" if ora else ""))
+        if tipo == "descricao_etl_obrigatoria":
+            reg("Operação compatível com o tipo de objeto", not ora, "este tipo só examina objetos ETL" + (f"; não se aplica a {', '.join(ora)}" if ora else ""))
     valores = {"comentario_obrigatorio": lambda: (v.get("nivel") in ("tabela", "coluna", "ambos"), f"nivel = {v.get('nivel')}"),
                "constraint_nomeada": lambda: (set(v.get("tipos") or []) <= {"PK", "FK", "UK", "CK"}, f"tipos = {v.get('tipos') or 'todos'}"),
                "tipo_dado_proibido": lambda: (all(isinstance(x, str) and x.strip() for x in v.get("tipos") or []), f"tipos = {v.get('tipos')}"),
-               "padrao_proibido": lambda: (set(v.get("escopo") or ["sql", "odi"]) <= {"sql", "odi"}, f"escopo = {v.get('escopo') or ['sql', 'odi']}"),
+               "padrao_proibido": lambda: (set(v.get("escopo") or ["sql", "ETL"]) <= {"sql", "ETL"}, f"escopo = {v.get('escopo') or ['sql', 'ETL']}"),
                "nomenclatura": lambda: (v.get("max_tamanho") in (None, "") or (isinstance(v.get("max_tamanho"), int) and v["max_tamanho"] > 0),
                                         f"max_tamanho = {v.get('max_tamanho')}"),
                "colunas_obrigatorias": lambda: (set((v.get("tipos_coluna") or {})) <= set(v.get("colunas") or []), "tipos_coluna referem-se às colunas exigidas")}

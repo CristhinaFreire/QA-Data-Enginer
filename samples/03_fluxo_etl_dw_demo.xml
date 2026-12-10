@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ARTEFATO SINTÉTICO: estrutura inspirada em exports ODI 12c (SunopsisExport). Não é um export real. -->
+<!-- ARTEFATO SINTÉTICO: estrutura inspirada em exports ETL 12c (SunopsisExport). Não é um export real. -->
 <SunopsisExport>
 <Admin RepositoryVersion="05.02.02.09" IsLegible="1"/>
 <Object class="com.sunopsis.dwg.dbobj.SnpProject">
@@ -49,7 +49,7 @@
   <Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_MATRICULA]]></Field>
   <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_MATRICULA]]></Field>
   <Field name="Description" type="java.lang.String"><![CDATA[Carrega a fato de matrículas a partir do ODS e da dimensão de cursos.]]></Field>
-  <Field name="KmName" type="java.lang.String"><![CDATA[IKM Oracle Incremental Update (MERGE)]]></Field>
+  <Field name="KmName" type="java.lang.String"><![CDATA[IKM DW Incremental Update (MERGE)]]></Field>
 </Object>
 <Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
   <Field name="Name" type="java.lang.String"><![CDATA[ODS_MATRICULA]]></Field>
@@ -80,7 +80,7 @@
 <Object class="com.sunopsis.dwg.dbobj.SnpMapping">
   <Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIM_UNIDADE]]></Field>
   <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_MATRICULA]]></Field>
-  <Field name="KmName" type="java.lang.String"><![CDATA[IKM Oracle Incremental Update (MERGE)]]></Field>
+  <Field name="KmName" type="java.lang.String"><![CDATA[IKM DW Incremental Update (MERGE)]]></Field>
 </Object>
 <Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
   <Field name="Name" type="java.lang.String"><![CDATA[ODS_UNIDADE]]></Field>
@@ -100,18 +100,18 @@
 <Object class="com.sunopsis.dwg.dbobj.SnpLineTrt">
   <Field name="SqlName" type="java.lang.String"><![CDATA[Limpar STG]]></Field>
   <Field name="OrdTrt" type="java.lang.String"><![CDATA[10]]></Field>
-  <Field name="TechName" type="java.lang.String"><![CDATA[Oracle]]></Field>
+  <Field name="TechName" type="java.lang.String"><![CDATA[DW]]></Field>
   <Field name="IndErrors" type="java.lang.String"><![CDATA[1]]></Field>
   <Field name="DefTxt" type="java.lang.String"><![CDATA[DELETE FROM DW_DEMO.STG_MATRICULA]]></Field>
 </Object>
 <Object class="com.sunopsis.dwg.dbobj.SnpLineTrt">
   <Field name="SqlName" type="java.lang.String"><![CDATA[Registrar início]]></Field>
   <Field name="OrdTrt" type="java.lang.String"><![CDATA[20]]></Field>
-  <Field name="TechName" type="java.lang.String"><![CDATA[Oracle]]></Field>
+  <Field name="TechName" type="java.lang.String"><![CDATA[DW]]></Field>
   <Field name="DefTxt" type="java.lang.String"><![CDATA[INSERT INTO DW_DEMO.LOG_CARGA (NM_PROCESSO, DT_INICIO) VALUES ('MATRICULA', SYSDATE)]]></Field>
 </Object>
 <Object class="com.sunopsis.dwg.dbobj.SnpTrt">
-  <Field name="TrtName" type="java.lang.String"><![CDATA[IKM Oracle Incremental Update (MERGE)]]></Field>
+  <Field name="TrtName" type="java.lang.String"><![CDATA[IKM DW Incremental Update (MERGE)]]></Field>
   <Field name="TrtType" type="java.lang.String"><![CDATA[KI]]></Field>
 </Object>
 <Object class="com.sunopsis.dwg.dbobj.SnpVar">

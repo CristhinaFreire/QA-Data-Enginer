@@ -57,8 +57,8 @@ class Settings:
     docx_modelo: Path = field(default_factory=lambda: BASE_DIR / "app" / "docgen" / "modelos" / "modelo_base_local.docx")
     doc_equipe: str = "QA Local de Engenharia de Dados"
     # Conectores externos desligados; a análise usa exclusivamente artefatos locais
-    mcp_oracle_habilitado: bool = False
-    mcp_oracle_ambientes: tuple[str, ...] = ("DBPROD", "DBGER")
+    mcp_dw_habilitado: bool = False
+    mcp_dw_ambientes: tuple[str, ...] = ("DBPROD", "DBGER")
     # Importação assistida por pacote local (0.6.0)
     importacao_max_pacote_mb: int = 200
     importacao_dias_expiracao: int = 7
@@ -86,7 +86,7 @@ def get_settings() -> Settings:
         llm_model=os.getenv("LLM_MODEL", "claude-sonnet-4-5"),
         llm_api_key_env=os.getenv("LLM_API_KEY_ENV", "ANTHROPIC_API_KEY"),
         llm_autorizado_dados_corporativos=_bool("LLM_AUTORIZADO_DADOS_CORPORATIVOS", False),
-        mcp_oracle_habilitado=_bool("MCP_ORACLE_HABILITADO", False),
+        mcp_dw_habilitado=_bool("MCP_DW_HABILITADO", False),
         skills_dir=Path(os.getenv("SKILLS_DIR", str(BASE_DIR / "skills"))),
         skill_documental=os.getenv("SKILL_DOCUMENTAL", "data-engineering-qa"),
         docx_modelo=Path(os.getenv("DOCX_MODELO", str(BASE_DIR / "app" / "docgen" / "modelos" / "modelo_base_local.docx"))),

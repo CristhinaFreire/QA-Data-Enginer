@@ -55,8 +55,8 @@ export const ROTULOS = {
   diagnostico: 'Diagnóstico', conformidade: 'Conformidade', concluida: 'Concluída', concluida_com_falhas: 'Concluída c/ falhas',
   executando: 'Executando', aviso: 'Aviso', ignorado: 'Ignorado',
   convencao_observada: 'Convenção observada', boa_pratica: 'Boa prática recomendada', possivel_problema: 'Possível problema',
-  ag_ingestao: 'Ingestão', ag_contexto: 'Contexto', ag_oracle: 'Oracle', ag_odi: 'ODI', ag_qa: 'QA', ag_documentador: 'Documentador', ag_revisor: 'Revisor',
-  oracle: 'Oracle', odi: 'ODI', sql: 'SQL', modelagem: 'Modelagem', qualidade: 'Qualidade', documentacao: 'Documentação',
+  ag_ingestao: 'Ingestão', ag_contexto: 'Contexto', ag_oracle: 'DW', ag_odi: 'ETL', ag_qa: 'QA', ag_documentador: 'Documentador', ag_revisor: 'Revisor',
+  DW: 'DW', ETL: 'ETL', sql: 'SQL', modelagem: 'Modelagem', qualidade: 'Qualidade', documentacao: 'Documentação',
 };
 export const rotulo = (k) => ROTULOS[k] || k;
 export const badge = (k, txt) => `<span class="badge b-${esc(k)}">${esc(txt ?? rotulo(k))}</span>`;
@@ -197,8 +197,8 @@ export async function seletorEscopo(container, onChange) {
   return e;
 }
 
-export const tecnologiaDe = (tipo) => ['sql', 'plsql', 'ddl'].includes(tipo) ? 'Oracle' : String(tipo || '').startsWith('odi') ? 'ODI' : tipo === 'zip' ? 'Pacote' : 'Documento';
-const FONTES_ARQUIVO = { pacote_local: 'pacote local', jira: 'JIRA', sharepoint: 'SharePoint', envio_direto: 'envio direto' };
+export const tecnologiaDe = (tipo) => ['sql', 'plsql', 'ddl'].includes(tipo) ? 'DW' : String(tipo || '').startsWith('ETL') ? 'ETL' : tipo === 'zip' ? 'Pacote' : 'Documento';
+const FONTES_ARQUIVO = { pacote_local: 'pacote local', origem externa: 'origem externa', diretório externo: 'diretório externo', envio_direto: 'envio direto' };
 export const origemDe = (fonte, versao) => (FONTES_ARQUIVO[fonte] || fonte || 'envio direto') + (versao ? ` · v${versao}` : '');
 
 export function tabela(colunas, linhas, { vazioTxt = 'Nenhum registro.', onRow } = {}) {

@@ -62,9 +62,9 @@ ORIGEM = {"migracao_mvp11": "Migração dos acessos existentes do MVP 1.1", "con
 SITUACAO = {"autorizado": "Autorizado", "elegivel": "Elegível, aguardando concessão", "revogado": "Revogado", "bloqueado": "Bloqueado",
             "nao_elegivel": "Não elegível"}
 MIN_JUSTIFICATIVA = 10
-AVISO_FONTES = ("As integrações com o JIRA e com o SharePoint usam credenciais da própria aplicação: quem recebe acesso passa a ver, "
-                "dos projetos aprovados do JIRA e da biblioteca documental, tudo o que a aplicação vê, independentemente das permissões "
-                "individuais da pessoa nessas fontes. Nenhuma permissão é criada no JIRA nem no SharePoint.")
+AVISO_FONTES = ("As integrações com o origem externa e com o diretório externo usam credenciais da própria aplicação: quem recebe acesso passa a ver, "
+                "dos projetos aprovados do origem externa e da biblioteca documental, tudo o que a aplicação vê, independentemente das permissões "
+                "individuais da pessoa nessas fontes. Nenhuma permissão é criada no origem externa nem no diretório externo.")
 
 _trava = threading.Lock()
 _membros_cache: dict = {"chave": (), "lista": [], "em": 0.0, "aviso": ""}
@@ -273,7 +273,7 @@ def conceder(admin, sid: str, perfil: str, permissoes, justificativa: str, confi
         j = _validar_texto(justificativa)
         perms = _validar_perfil_e_permissoes(perfil, permissoes)
         if confirmacao_fontes is not True:
-            raise AutorizacaoErro("Confirme que a pessoa está autorizada a acessar as fontes integradas (JIRA e SharePoint). Nada foi gravado.")
+            raise AutorizacaoErro("Confirme que a pessoa está autorizada a acessar as fontes integradas (origem externa e diretório externo). Nada foi gravado.")
         conta, fora = _conferir_no_diretorio(sid, excepcional)
         alvo = {"sid": alvo["sid"], "sam": conta["sam"], "email": (conta.get("email") or "").lower(), "nome": conta.get("nome") or ""}
         origem = "concessao_excepcional" if fora else "concessao"
@@ -377,7 +377,7 @@ def reativar(admin, sid: str, justificativa: str, confirmacao_fontes: bool, vers
         a["situacao"] = ATIVA
         return a
     if confirmacao_fontes is not True:
-        e = AutorizacaoErro("Confirme que a pessoa está autorizada a acessar as fontes integradas (JIRA e SharePoint). Nada foi gravado.")
+        e = AutorizacaoErro("Confirme que a pessoa está autorizada a acessar as fontes integradas (origem externa e diretório externo). Nada foi gravado.")
         _recusar("reativacao", admin, {"sid": (sid or "").strip().upper()}, justificativa or "", e, None)
         raise e
     return _alterar("reativacao", admin, sid, justificativa, versao, mudar, confirmacao=True, conferir_diretorio=True)

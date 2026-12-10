@@ -64,7 +64,7 @@ export async function render(view, _p, vivo) {
         api('/regras/meta').catch(() => null)]);
     } catch (e) { return toast(e.message, 'err'); }
     const schemas = metaRegras?.nomenclatura?.schemas_do_padrao || [];
-    const tecnico = (a) => /sql|ddl|odi|zip|xml/i.test(a.tipo || '');
+    const tecnico = (a) => /sql|ddl|ETL|zip|xml/i.test(a.tipo || '');
     const iaUsavel = !!modIa && modIa.modo !== 'desabilitado';
     if (!vivo()) return;
     const topo = arts.filter(a => !a.pai_id);
@@ -100,7 +100,7 @@ export async function render(view, _p, vivo) {
           <div class="field"><label for="na-existentes">Exceções: objetos que já existiam, em arquivo marcado como "Novos"</label><textarea id="na-existentes" class="mono" rows="2" placeholder="Um nome por linha. Ex.: DIM_SITUACAO"></textarea></div>
           <div class="field"><label for="na-novos">Exceções: objetos novos, em arquivo marcado como "Já existiam"</label><textarea id="na-novos" class="mono" rows="2" placeholder="Um nome por linha. Ex.: MATRICULA_CURSO_VW"></textarea></div>
         </div>
-        <p class="muted small">Para declarar coluna a coluna, ou a data de corte dos objetos do ODI, envie o arquivo de declaração (<a href="${url('api/nomenclatura/modelo-declaracao')}" download="nomenclatura_qa_modelo.yaml">modelo</a>) junto com os demais.</p></div></details>
+        <p class="muted small">Para declarar coluna a coluna, ou a data de corte dos objetos do ETL, envie o arquivo de declaração (<a href="${url('api/nomenclatura/modelo-declaracao')}" download="nomenclatura_qa_modelo.yaml">modelo</a>) junto com os demais.</p></div></details>
       <details class="secao-recolhivel mt-10"><summary><span>Opções</span><span class="sum-sub">padrão: sem simulação e sem IA</span></summary><div class="secao-corpo">
         <label class="check-label"><input type="checkbox" id="na-simular"> Simular propostas de nomenclatura <span class="muted small">(só no diagnóstico; resultado rotulado como simulação, sem nota)</span></label>
         <label class="check-label"><input type="checkbox" id="na-ia" ${iaUsavel ? '' : 'disabled'}> Usar IA <span class="muted small">(${iaUsavel ? `interpretação e análise contextual das regras; recebe só os arquivos selecionados${modIa.modo === 'simulado' ? ' · provedor SIMULADO, sem modelo de IA' : ''}` : 'IA desabilitada neste ambiente: os critérios contextuais ficam registrados como não avaliados'})</span></label></div></details>
@@ -191,7 +191,7 @@ function renderAnalise(c, a, achados) {
   c.innerHTML = `
     <div class="card"><div class="card-head"><div><h2 id="qa-titulo">${a.avulsa ? esc(a.titulo) : `Execução #${a.id}`} ${badge(a.modo)} ${badge(a.status)}</h2>
       ${a.avulsa && a.descricao ? `<p class="card-sub" id="qa-descricao">${esc(a.descricao)}</p>` : ''}
-      <p class="card-sub" id="qa-ident"><b>${a.avulsa ? 'Análise avulsa (sem projeto)' : 'Projeto: ' + esc(a.projeto)}</b>${a.avulsa ? ` · Execução #${a.id}` : ''} · ${fmtData(a.iniciado_em)} · responsável: ${esc(a.solicitado_por || '—')} · ${a.artefatos_qtd ?? '—'} arquivo(s) analisado(s) · artefatos técnicos: SQL/DDL ${r.artefatos_tecnicos?.sql ? 'sim' : 'não'}, XML de ETL ${r.artefatos_tecnicos?.odi ? 'sim' : 'não'}</p></div></div>
+      <p class="card-sub" id="qa-ident"><b>${a.avulsa ? 'Análise avulsa (sem projeto)' : 'Projeto: ' + esc(a.projeto)}</b>${a.avulsa ? ` · Execução #${a.id}` : ''} · ${fmtData(a.iniciado_em)} · responsável: ${esc(a.solicitado_por || '—')} · ${a.artefatos_qtd ?? '—'} arquivo(s) analisado(s) · artefatos técnicos: SQL/DDL ${r.artefatos_tecnicos?.sql ? 'sim' : 'não'}, XML de ETL ${r.artefatos_tecnicos?.ETL ? 'sim' : 'não'}</p></div></div>
       ${blocoEscopo(a, achados)}
       ${inconclusivas ? `<div class="callout callout-warn" id="aviso-escopo"><div><b>${inconclusivas} regra(s) de nomenclatura ficaram inconclusivas.</b> O Padrão de Nomenclatura vale só para objetos novos, e a aplicação não presume que um objeto importado é novo.
         Para um resultado conclusivo, use <b>Nova análise…</b> e declare, na coluna "Objetos do arquivo", quais arquivos trazem objetos novos${a.resumo?.escopo?.declaracao ? ' (confira também o schema e as exceções declaradas)' : ' e, se o DDL não informar, o schema'}.</div></div>` : ''}
@@ -203,7 +203,7 @@ function renderAnalise(c, a, achados) {
       ${r.enriquecimento ? calloutEnriquecida(r.enriquecimento) : ''}
       ${doc && !ia.utilizada && r.enriquecimento?.ia?.utilizada ? `<div class="callout callout-info"><div>A interpretação documental dos agentes seguiu só heurísticas determinísticas; a IA (${esc(r.enriquecimento.ia.provedor)}) foi usada na camada de enriquecimento — veja "Fontes e evidências".</div></div>` : ''}
       ${doc && !ia.utilizada && !r.enriquecimento?.ia?.utilizada ? `<div class="callout callout-warn"><div><b>IA desabilitada nesta análise.</b> A interpretação documental foi feita apenas por heurísticas determinísticas; nenhuma chamada externa foi realizada.
-        Motivo: ${esc((ia.erro || ia.motivo || '—').replace(/\.$/, ''))}. Skill <code>${esc(ia.skill?.nome || 'qa_local-oracle-odi')}</code>: ${ia.skill?.encontrada ? 'encontrada (será usada quando a IA for autorizada)' : 'não encontrada'}.</div></div>` : ''}
+        Motivo: ${esc((ia.erro || ia.motivo || '—').replace(/\.$/, ''))}. Skill <code>${esc(ia.skill?.nome || 'qa_local-DW-ETL')}</code>: ${ia.skill?.encontrada ? 'encontrada (será usada quando a IA for autorizada)' : 'não encontrada'}.</div></div>` : ''}
       ${doc && ia.utilizada ? `<div class="callout callout-info">Interpretação documental complementada por IA (${esc(ia.provedor)}), orientada pela skill ${esc(ia.skill?.nome)}. Itens da IA são marcados e não geram conformidade técnica.</div>` : ''}
       ${!temTec ? `<div class="callout callout-info"><div><b>Projeto sem SQL/DDL e sem XML de ETL.</b> Foi executada a análise documental. O QA técnico não foi executado: nenhuma carga foi reprovada e nenhuma conformidade técnica foi declarada. As verificações que dependem de artefatos estão em "Não verificadas".</div></div>` : ''}
       <div class="grid grid-4">
@@ -297,7 +297,7 @@ function calloutEnriquecida(e) {
 }
 
 function abaIntegrada(body, a, e) {
-  const o = e.oracle, ia = e.ia;
+  const o = e.DW, ia = e.ia;
   let filtroOra = '';
   const desenharOra = () => {
     const lista = (o?.resultados || []).filter(x => !filtroOra || x.classificacao === filtroOra);
@@ -311,15 +311,15 @@ function abaIntegrada(body, a, e) {
   };
   const contOra = o ? Object.entries(o.contagem || {}).map(([k, n]) => `${sel(CLASS_ORA, k)} <span class="muted small">${n}</span>`).join(' ') : '';
   body.innerHTML = `
-    <div class="row mb-10"><span class="muted small">Relatório que separa documentação, JIRA, SharePoint, validações determinísticas, IA e pendências${o ? ' (e o registro histórico do Oracle)' : ''}.</span>
+    <div class="row mb-10"><span class="muted small">Relatório que separa documentação, origem externa, diretório externo, validações determinísticas, IA e pendências${o ? ' (e o registro histórico do DW)' : ''}.</span>
       <span class="spacer"></span><button class="btn btn-sm" id="baixar-integrado">Baixar relatório integrado (.md)</button></div>
     <h3>Fontes utilizadas</h3>
     ${tabela([{ t: 'Fonte', r: f => `<b>${esc(f.nome)}</b>${f.modo === 'simulado' ? ' <span class="badge b-simulacao">simulado</span>' : ''}` },
       { t: 'Situação', r: f => sel(SIT_FONTE, f.situacao) }, { t: 'Detalhe', r: f => `<span class="small">${esc(f.detalhe || '')}</span>` }], e.fontes)}
-    ${o ? `<h3>Metadados Oracle — registro histórico <span class="muted small">· ${esc(o.ambiente)} · esquemas ${esc(o.esquemas.join(', '))} · ${o.consultas} consulta(s)</span></h3>
-      <div class="callout callout-info"><div>Evidências gravadas quando a consulta Oracle fazia parte da plataforma. A integração está fora do escopo atual; nenhuma consulta nova é feita.</div></div>
+    ${o ? `<h3>Metadados DW — registro histórico <span class="muted small">· ${esc(o.ambiente)} · esquemas ${esc(o.esquemas.join(', '))} · ${o.consultas} consulta(s)</span></h3>
+      <div class="callout callout-info"><div>Evidências gravadas quando a consulta DW fazia parte da plataforma. A integração está fora do escopo atual; nenhuma consulta nova é feita.</div></div>
       <div class="badges mb-10">${contOra}</div>
-      <div class="toolbar"><select id="ora-f" aria-label="Filtrar classificação Oracle"><option value="">Todas as classificações</option>${Object.keys(o.contagem || {}).map(k => `<option value="${k}">${esc((CLASS_ORA[k] || [k])[0])}</option>`).join('')}</select></div>
+      <div class="toolbar"><select id="ora-f" aria-label="Filtrar classificação DW"><option value="">Todas as classificações</option>${Object.keys(o.contagem || {}).map(k => `<option value="${k}">${esc((CLASS_ORA[k] || [k])[0])}</option>`).join('')}</select></div>
       <div id="ora-lista" class="lista-imp"></div>
       <p class="muted small">Divergência = fato obtido do dicionário de dados que contradiz a documentação; não é não conformidade do QA e requer validação humana.</p>`
       : ''}
@@ -403,7 +403,7 @@ function abaDocumental(doc, achados) {
 }
 
 function abaTecnica(temTec, lista, r, regras) {
-  const pre = temTec ? '' : `<div class="callout callout-info"><div>Nenhum SQL/DDL nem XML de ETL no projeto: não há QA técnico a exibir. Envie scripts ou o export ODI para validar a implementação.</div></div>`;
+  const pre = temTec ? '' : `<div class="callout callout-info"><div>Nenhum SQL/DDL nem XML de ETL no projeto: não há QA técnico a exibir. Envie scripts ou o export ETL para validar a implementação.</div></div>`;
   return `${pre}${lista.length ? cards(lista) : (temTec ? '<div class="muted">Nenhum erro, não conformidade ou conformidade registrada.</div>' : '')}
     <h3>Verificações técnicas</h3>
     ${tabela([{ t: 'Código', k: 'codigo' }, { t: 'Verificação', k: 'titulo' }, { t: 'Itens verificados', k: 'itens_verificados', cls: 'right' }, { t: 'Ocorrências', k: 'ocorrencias', cls: 'right' },
@@ -458,17 +458,17 @@ function cards(lista) {
     </div></div>`).join('') + (lista.length > 400 ? `<div class="muted">… ${lista.length - 400} achados adicionais (use o filtro).</div>` : '');
 }
 
-// v0.8.0 (evolução Projetos): projeto JIRA (vínculo) → pasta → arquivo (versão, finalidade) → artefato → achado
+// v0.8.0 (evolução Projetos): projeto origem externa (vínculo) → pasta → arquivo (versão, finalidade) → artefato → achado
 const FIN = { contexto: 'Contexto', qa_tecnico: 'QA técnico', documentacao: 'Documentação' };
 function origemSharePoint(o) {
   const arq = o.arquivo_url && /^https:\/\//.test(o.arquivo_url) ? `<a href="${esc(o.arquivo_url)}" target="_blank" rel="noopener">${esc(o.arquivo)}</a>` : esc(o.arquivo);
-  return `<div class="small"><b>Origem SharePoint:</b> ${o.projeto_jira_id ? `projeto JIRA ${esc(o.projeto_jira_chave || '')} <span class="muted">(id ${esc(o.projeto_jira_id)})</span> → ` : ''}pasta ${esc(o.pasta || '—')}
+  return `<div class="small"><b>Origem diretório externo:</b> ${o.projeto_jira_id ? `projeto origem externa ${esc(o.projeto_jira_chave || '')} <span class="muted">(id ${esc(o.projeto_jira_id)})</span> → ` : ''}pasta ${esc(o.pasta || '—')}
     → arquivo ${arq} <span class="muted">· v${esc(o.versao)}</span>${(o.finalidades || []).length ? ` · finalidade: ${o.finalidades.map(f => esc(FIN[f] || f)).join(', ')}` : ''}${o.simulado ? ' <span class="badge b-simulacao">simulado</span>' : ''}</div>`;
 }
 
-// v0.8.0: rastreabilidade projeto JIRA → issue → artefato → achado
+// v0.8.0: rastreabilidade projeto origem externa → issue → artefato → achado
 function origemJira(j) {
   const issue = j.issue_url && j.issue_chave ? `<a href="${esc(j.issue_url)}" target="_blank" rel="noopener">${esc(j.issue_chave)}</a>` : esc(j.issue_chave || '—');
-  return `<div class="small"><b>Origem JIRA:</b> projeto ${esc(j.projeto_jira_chave || '—')}${j.projeto_jira_id ? ` <span class="muted">(id ${esc(j.projeto_jira_id)})</span>` : ''}
+  return `<div class="small"><b>Origem origem externa:</b> projeto ${esc(j.projeto_jira_chave || '—')}${j.projeto_jira_id ? ` <span class="muted">(id ${esc(j.projeto_jira_id)})</span>` : ''}
     → issue ${issue}${j.versao_externa ? ` <span class="muted">· versão ${esc(j.versao_externa)}</span>` : ''}${j.simulado ? ' <span class="badge b-simulacao">simulado</span>' : ''}</div>`;
 }

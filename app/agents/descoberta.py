@@ -80,14 +80,14 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
     tabelas = list(cat.tabelas.values())
 
     # --- nomenclatura
-    A += _prefixos(tabelas, "tabelas", "oracle", ["TABLE"], "DESC-NOM-TAB")
-    A += _prefixos(list(cat.views.values()), "views", "oracle", ["VIEW", "MATERIALIZED VIEW"], "DESC-NOM-VW")
-    A += _prefixos(list(cat.indices.values()), "índices", "oracle", ["INDEX"], "DESC-NOM-IDX")
-    A += _prefixos([p for p in cat.programas.values() if p["tipo"] != "ANONYMOUS BLOCK"], "programas PL/SQL", "oracle",
+    A += _prefixos(tabelas, "tabelas", "DW", ["TABLE"], "DESC-NOM-TAB")
+    A += _prefixos(list(cat.views.values()), "views", "DW", ["VIEW", "MATERIALIZED VIEW"], "DESC-NOM-VW")
+    A += _prefixos(list(cat.indices.values()), "índices", "DW", ["INDEX"], "DESC-NOM-IDX")
+    A += _prefixos([p for p in cat.programas.values() if p["tipo"] != "ANONYMOUS BLOCK"], "programas PL/SQL", "DW",
                    ["PROCEDURE", "FUNCTION", "PACKAGE", "PACKAGE BODY"], "DESC-NOM-PRG")
-    for tipo, rot, cod in (("ODI_MAPPING", "mappings ODI", "DESC-NOM-MAP"), ("ODI_PACKAGE", "packages ODI", "DESC-NOM-PKG"),
-                           ("ODI_PROCEDURE", "procedures ODI", "DESC-NOM-OPR"), ("ODI_VARIABLE", "variáveis ODI", "DESC-NOM-VAR")):
-        A += _prefixos(list(cat.odi.get(tipo, {}).values()), rot, "odi", [tipo], cod)
+    for tipo, rot, cod in (("ETL_MAPPING", "mappings ETL", "DESC-NOM-MAP"), ("ETL_PACKAGE", "packages ETL", "DESC-NOM-PKG"),
+                           ("ETL_PROCEDURE", "procedures ETL", "DESC-NOM-OPR"), ("ETL_VARIABLE", "variáveis ETL", "DESC-NOM-VAR")):
+        A += _prefixos(list(cat.ETL.get(tipo, {}).values()), rot, "ETL", [tipo], cod)
     cons = [{"nome": c["nome"]} for t in tabelas for c in t["constraints"] if c.get("nome")]
     A += _prefixos(cons, "constraints", "modelagem", ["CONSTRAINT"], "DESC-NOM-CON")
     colunas = [c for t in tabelas for c in t["colunas"].values()]
@@ -132,7 +132,7 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
                          ", ".join(f"{k} ({v})" for k, v in tipos.most_common()) + ".", f"{len(colunas)} colunas"))
         obsoletos = [f"{t['nome']}.{c['nome']} {c['tipo']}" for t in tabelas for c in t["colunas"].values() if c["tipo_base"] in ("LONG",)]
         if obsoletos:
-            A.append(_achado("possivel_problema", "modelagem", "Tipo LONG em uso", "Tipo depreciado pela Oracle; preferir CLOB.",
+            A.append(_achado("possivel_problema", "modelagem", "Tipo LONG em uso", "Tipo depreciado pela DW; preferir CLOB.",
                              str(len(obsoletos)), obsoletos,
                              _regra_sugerida("DESC-TIP-LONG", "Proibir tipo LONG", "modelagem", "alta",
                                              {"tipo": "tipo_dado_proibido", "tipos": ["LONG", "LONG RAW"]},
@@ -155,7 +155,7 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
         "TRUNCATE + INSERT (recarga total)": r"\bTRUNCATE\s+TABLE\b",
         "DELETE total + INSERT": r"\bDELETE\s+FROM\s+[\w.$#\"]+\s*;",
         "Filtro incremental por data de atualização": r"\b(DT|DAT|DH)_?(ATUALIZACAO|ALTERACAO|CARGA)\w*\s*(>|>=)",
-        "Variável ODI em filtro (#VAR)": r"#\w*VAR_\w+|#\w+\.\w+",
+        "Variável ETL em filtro (#VAR)": r"#\w*VAR_\w+|#\w+\.\w+",
         "BULK COLLECT / FORALL": r"\b(BULK\s+COLLECT|FORALL)\b",
     }
     for f in fontes:
@@ -167,10 +167,10 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
             if hit:
                 estrategias[nome] += 1
                 exemplos[nome].append(f.rotulo)
-    kms = Counter(m["detalhes"].get("km") for m in cat.odi.get("ODI_MAPPING", {}).values() if m["detalhes"].get("km"))
+    kms = Counter(m["detalhes"].get("km") for m in cat.ETL.get("ETL_MAPPING", {}).values() if m["detalhes"].get("km"))
     for k, q in kms.items():
         estrategias[f"KM {k}"] += q
-        exemplos[f"KM {k}"].append("mappings ODI")
+        exemplos[f"KM {k}"].append("mappings ETL")
     if estrategias:
         A.append(_achado("convencao_observada", "qualidade", "Estratégias de carga utilizadas",
                          "; ".join(f"{k}: {v} fonte(s)" for k, v in estrategias.most_common()) + ".", f"{len(fontes)} fontes de código",
@@ -185,7 +185,7 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
     if progs:
         com_exc = [p["nome"] for p in progs if p["detalhes"].get("tem_exception")]
         com_log = [p["nome"] for p in progs if p["detalhes"].get("log_erro")]
-        A.append(_achado("convencao_observada", "oracle", "Tratamento de exceções em PL/SQL",
+        A.append(_achado("convencao_observada", "DW", "Tratamento de exceções em PL/SQL",
                          f"Programas com bloco EXCEPTION: {_pct(len(com_exc), len(progs))}; com registro de erro (SQLERRM/log): {_pct(len(com_log), len(progs))}.",
                          _pct(len(com_exc), len(progs)), [p["nome"] for p in progs]))
         silenc = []
@@ -198,15 +198,15 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
                              _regra_sugerida("DESC-ERR-SILENCIO", "Proibir WHEN OTHERS THEN NULL", "qualidade", "alta",
                                              {"tipo": "builtin", "verificacao": "DIAG-PLSQL-001"},
                                              "Ocorrências encontradas nos artefatos analisados.", "; ".join(silenc[:10]))))
-        A.append(_achado("boa_pratica", "oracle", "Registrar e propagar erros em rotinas de carga",
-                         "Capturar SQLCODE/SQLERRM e DBMS_UTILITY.FORMAT_ERROR_BACKTRACE em tabela de log e relançar (RAISE) para que o ODI marque a falha.", "",
-                         None, _regra_sugerida("DESC-ERR-EXC", "Rotinas de carga devem ter bloco EXCEPTION", "oracle", "media",
+        A.append(_achado("boa_pratica", "DW", "Registrar e propagar erros em rotinas de carga",
+                         "Capturar SQLCODE/SQLERRM e DBMS_UTILITY.FORMAT_ERROR_BACKTRACE em tabela de log e relançar (RAISE) para que o ETL marque a falha.", "",
+                         None, _regra_sugerida("DESC-ERR-EXC", "Rotinas de carga devem ter bloco EXCEPTION", "DW", "media",
                                                {"tipo": "padrao_obrigatorio", "alvo": ["PROCEDURE", "PACKAGE BODY"], "padrao": "\\bEXCEPTION\\b"},
                                                "Boa prática técnica; não observada de forma consistente.", "")))
-    pk_packages = [p for p in cat.odi.get("ODI_PACKAGE", {}).values() if p["detalhes"].get("passos")]
+    pk_packages = [p for p in cat.ETL.get("ETL_PACKAGE", {}).values() if p["detalhes"].get("passos")]
     if pk_packages:
         ko = [p["nome"] for p in pk_packages if any(s.get("proximo_ko") for s in p["detalhes"]["passos"])]
-        A.append(_achado("convencao_observada", "odi", "Tratamento de falha em packages ODI",
+        A.append(_achado("convencao_observada", "ETL", "Tratamento de falha em packages ETL",
                          f"Packages com caminho KO definido: {_pct(len(ko), len(pk_packages))}.", _pct(len(ko), len(pk_packages)),
                          [p["nome"] for p in pk_packages]))
 
@@ -222,7 +222,7 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
                              _pct(len(sem_pk), len(tabelas)), sem_pk))
         part = [t["nome"] for t in tabelas if t["detalhes"].get("particionamento")]
         if part:
-            A.append(_achado("convencao_observada", "oracle", "Particionamento", "Tabelas particionadas: " + ", ".join(part), _pct(len(part), len(tabelas))))
+            A.append(_achado("convencao_observada", "DW", "Particionamento", "Tabelas particionadas: " + ", ".join(part), _pct(len(part), len(tabelas))))
 
     # --- documentação
     if tabelas:
@@ -234,17 +234,17 @@ def descobrir(db: Session, projetos_ids: list[int]) -> dict:
                          _regra_sugerida("DESC-DOC-COMMENT", "COMMENT ON obrigatório em tabelas", "documentacao", "media",
                                          {"tipo": "comentario_obrigatorio", "nivel": "tabela"},
                                          "Comentários alimentam o dicionário de dados e a documentação automática.", "")))
-    odi_objs = cat.odi.get("ODI_MAPPING", {}).values()
-    if odi_objs:
-        com_desc = [m["nome"] for m in odi_objs if m["detalhes"].get("descricao")]
-        A.append(_achado("convencao_observada", "documentacao", "Descrição em mappings ODI",
-                         f"Mappings com descrição: {_pct(len(com_desc), len(list(odi_objs)))}.", ""))
+    etl_objs = cat.ETL.get("ETL_MAPPING", {}).values()
+    if etl_objs:
+        com_desc = [m["nome"] for m in etl_objs if m["detalhes"].get("descricao")]
+        A.append(_achado("convencao_observada", "documentacao", "Descrição em mappings ETL",
+                         f"Mappings com descrição: {_pct(len(com_desc), len(list(etl_objs)))}.", ""))
 
     _marcar_cobertura(db, A)
     prov = obter_provedor()
     ok, motivo = prov.disponivel()
     return {"estatisticas": {"artefatos": len(arts), "tabelas": len(tabelas), "views": len(cat.views),
-                             "programas": len(cat.programas), "objetos_odi": len(cat.todos_odi()), "colunas": len(colunas),
+                             "programas": len(cat.programas), "objetos_etl": len(cat.todos_etl()), "colunas": len(colunas),
                              "fontes_codigo": len(fontes), "ia": {"disponivel": ok, "motivo": motivo},
                              "por_tipo": dict(Counter(a["tipo"] for a in A))},
             "achados": A}

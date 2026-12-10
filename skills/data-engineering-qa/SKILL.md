@@ -1,12 +1,12 @@
 ---
-name: qa_local-oracle-odi
-description: Padrão de nomes da Equipe Engenharia de Dados (Local / Sistema QA Local) para objetos Oracle 19c e ODI, proposta v0.1. Use ao interpretar documentos, DDL, PL/SQL e exports ODI de projetos de carga e ao apontar divergências de nomenclatura.
+name: qa_local-DW-ETL
+description: Padrão de nomes da Equipe Engenharia de Dados (Local / Sistema QA Local) para objetos DW 19c e ETL, proposta v0.1. Use ao interpretar documentos, DDL, PL/SQL e exports ETL de projetos de carga e ao apontar divergências de nomenclatura.
 versao_padrao: "0.1 · 14/11/2026 (proposta)"
 ---
 
-# Padrão QA Local — nomes de objetos Oracle e ODI (proposta v0.1)
+# Padrão QA Local — nomes de objetos DW e ETL (proposta v0.1)
 
-Fonte única: **Padrão de Nomenclatura · ODI e Oracle — Proposta de padrão de nomes para objetos novos**,
+Fonte única: **Padrão de Nomenclatura · ETL e DW — Proposta de padrão de nomes para objetos novos**,
 versão 0.1 de 14/11/2026, Equipe Engenharia de Dados — Local (arquivo `Padrao_Nomenclatura_Proposta.docx`,
 SHA-256 `4C5DFE5C05269DF51908F662C23BC8B3E7DE80BC4AEAE09F91EF86BFB71DF448`).
 Não use práticas de mercado, memória ou sugestões próprias como convenção. Esta skill só repete o documento;
@@ -16,12 +16,12 @@ as verificações automáticas estão no catálogo de regras da plataforma (tipo
 
 - É uma **proposta**. Nenhuma regra dela é padrão oficial até ser aprovada por uma pessoa em Gestão de Padrões.
   Escreva "segue / diverge da proposta de nomenclatura v0.1", nunca "conforme o padrão oficial".
-- Vale para **objetos novos** no ODI e nos schemas `DDA_BI`, `DDA_BIDW`, `DDA_IIF` e `DDA_SSBI`.
+- Vale para **objetos novos** no ETL e nos schemas `DDA_BI`, `DDA_BIDW`, `DDA_IIF` e `DDA_SSBI`.
   **Objetos existentes não precisam ser renomeados.** Schema fora dos quatro: a proposta não se aplica.
 - Ler ou importar um arquivo pela primeira vez **não prova** que o objeto é novo; nem `CREATE`, nem ano no nome,
   nem data de upload. Alterar um objeto existente não o torna novo.
 - Evidência de que é novo: declaração de escopo do projeto (YAML/JSON com a chave `nomenclatura_qa`) ou data de
-  criação do ODI com data de corte declarada. Sem evidência: **aplicabilidade indeterminada**, nunca divergência.
+  criação do ETL com data de corte declarada. Sem evidência: **aplicabilidade indeterminada**, nunca divergência.
 - As contagens da coluna "Base" do documento justificam a escolha; não são inventário atual, meta nem peso.
 
 ## Como responder
@@ -52,7 +52,7 @@ na sequence. Dimensão `D<ABREVIAÇÃO>` (`DCR`, `DUORG`, `DEMP`, `DCTA`, `DPRO`
 `FRAZ`, `FFIN`). Antes de criar uma sigla nova, confira se ela já existe. O documento não define comprimento,
 algoritmo de abreviação nem domínio da unicidade: sem cadastro completo, não certifique unicidade.
 
-## Seção 4 · Oracle, tabelas
+## Seção 4 · DW, tabelas
 
 | Camada | Padrão | Exemplo |
 |---|---|---|
@@ -69,7 +69,7 @@ algoritmo de abreviação nem domínio da unicidade: sem cadastro completo, não
 
 Assunto (DIM/FAT) e sistema (ODS) são alternativas, não componentes obrigatórios.
 
-## Seção 5 · Oracle, colunas das tabelas
+## Seção 5 · DW, colunas das tabelas
 
 | Tipo de coluna | Padrão | Exemplo |
 |---|---|---|
@@ -93,7 +93,7 @@ Colunas de controle: `DT_CARGA` (data/hora da carga), `DT_INI_VIG` e `DT_FIM_VIG
 histórico), `FLAG_ATUAL` (versão atual em dimensão com histórico). O documento padroniza os nomes; não diz que
 são obrigatórias (PEND-15).
 
-## Seção 6 · Oracle, chaves, índices e sequences
+## Seção 6 · DW, chaves, índices e sequences
 
 | Objeto | Padrão | Exemplo |
 |---|---|---|
@@ -105,11 +105,11 @@ são obrigatórias (PEND-15).
 | Sequence de dimensão | `DW_<SIGLA>_SEQ` | `DW_DPREDIOS_SEQ` |
 | Sequence de ODS | `ODS_<TABELA>_SEQ` | `ODS_SFREQUENCIA_SEQ` |
 
-Toda constraint recebe nome; nenhuma fica com o nome gerado pelo Oracle (`SYS_C...`). Constraint sem nome no
+Toda constraint recebe nome; nenhuma fica com o nome gerado pelo DW (`SYS_C...`). Constraint sem nome no
 DDL é evidência; documentação parcial sem o nome não é. O documento não define índice multicoluna, várias
 constraints do mesmo tipo, sufixos sequenciais nem sequence de fato.
 
-## Seção 7 · Oracle, views e programas
+## Seção 7 · DW, views e programas
 
 | Objeto | Padrão | Exemplo |
 |---|---|---|
@@ -122,7 +122,7 @@ constraints do mesmo tipo, sufixos sequenciais nem sequence de fato.
 | Variável PL/SQL | `v_<NOME>` | `v_msg` |
 | Parâmetro PL/SQL | `p_<NOME>` | `p_tab` |
 
-No Oracle, sufixo (`_PRC`, `_FNC`, `_PCK`, `_VW`); no ODI, prefixo (`PRC_`, `PKG_`, `MAP_`, `V_`). Avalie pela
+No DW, sufixo (`_PRC`, `_FNC`, `_PCK`, `_VW`); no ETL, prefixo (`PRC_`, `PKG_`, `MAP_`, `V_`). Avalie pela
 tecnologia e pelo tipo do objeto, nunca só por conter `PRC`.
 
 ## Seção 8 · DDA_SSBI, colunas das views de consumo
@@ -144,7 +144,7 @@ Vocabulário: usar `Cód.` (não `Código` como prefixo, `Cod.`, `Cod`); `Númer
 `Valor` (não `Vlr.`). Compare palavra a palavra, preserve siglas (`UO`, `CR`, `CNAE`) e as partículas dos
 exemplos (`de`, `do`); não aplique title case genérico. Uso no relatório exige evidência de linhagem.
 
-## Seção 9 · ODI
+## Seção 9 · ETL
 
 | Objeto | Padrão | Exemplo |
 |---|---|---|
@@ -178,9 +178,9 @@ original e a decisão necessária de cada um ficam em `app/rules/nomenclatura.py
 | PEND-11 | Siglas técnicas (`DUORG`, `DCR`) × de negócio (`UO`, `CR`) | Exige mapeamento declarado |
 | PEND-13 / 14 | Padrões de coluna valem para ODS? Quais colunas de vigência saem da ODS delta? | Indeterminado sem declaração |
 | PEND-15 | Colunas de controle obrigatórias? Várias chaves de data: todas `DDT_`? | Não exigir presença nem escolher composição |
-| PEND-16 | Comprimento de sigla, unicidade, índice multicoluna, várias constraints, camadas ODI | Não inventar limites |
+| PEND-16 | Comprimento de sigla, unicidade, índice multicoluna, várias constraints, camadas ETL | Não inventar limites |
 | PEND-17 | Nomes de pessoa, datas, "final" do desenvolvimento | Só evidência explícita |
-| PEND-18 | Como provar que um objeto é novo | Declaração de escopo ou data de criação ODI |
+| PEND-18 | Como provar que um objeto é novo | Declaração de escopo ou data de criação ETL |
 
-Fora do documento (não cobre e não sugira como padrão): tamanho máximo de identificador, tipos Oracle,
+Fora do documento (não cobre e não sugira como padrão): tamanho máximo de identificador, tipos DW,
 tamanho de coluna, SCD, índices obrigatórios, estrutura física, novas camadas, regra de bloqueio de schema.

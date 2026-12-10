@@ -25,7 +25,7 @@ class Catalogo:
     sequencias: dict[str, dict] = field(default_factory=dict)
     sinonimos: dict[str, dict] = field(default_factory=dict)
     programas: dict[str, dict] = field(default_factory=dict)
-    odi: dict[str, dict[str, dict]] = field(default_factory=lambda: defaultdict(dict))
+    ETL: dict[str, dict[str, dict]] = field(default_factory=lambda: defaultdict(dict))
     operacoes: list[dict] = field(default_factory=list)
     referencias: list[dict] = field(default_factory=list)
     consultas: list[dict] = field(default_factory=list)
@@ -36,8 +36,8 @@ class Catalogo:
         k = chave(nome)
         return k in self.tabelas or k in self.views or k in self.sinonimos or k in self.sequencias
 
-    def existe_em_odi(self, nome: str) -> bool:
-        return chave(nome) in self.odi.get("ODI_DATASTORE", {})
+    def existe_em_etl(self, nome: str) -> bool:
+        return chave(nome) in self.ETL.get("ETL_DATASTORE", {})
 
     def colunas(self, nome: str) -> dict[str, dict] | None:
         t = self.tabelas.get(chave(nome))
@@ -48,14 +48,14 @@ class Catalogo:
         nome = art.nome_original if art else "?"
         return f"{nome}:{item['linha']}" if item.get("linha") else nome
 
-    def todos_oracle(self) -> list[dict]:
+    def todos_dw(self) -> list[dict]:
         out = []
         for col in (self.tabelas, self.views, self.indices, self.sequencias, self.sinonimos, self.programas):
             out.extend(col.values())
         return out
 
-    def todos_odi(self) -> list[dict]:
-        return [o for grupo in self.odi.values() for o in grupo.values()]
+    def todos_etl(self) -> list[dict]:
+        return [o for grupo in self.ETL.values() for o in grupo.values()]
 
 
 def _registrar(destino: dict, item: dict, cat: Catalogo) -> None:
@@ -78,8 +78,8 @@ def construir(artefatos: list[Artefato], objetos: list[ObjetoTecnico]) -> Catalo
         base = {"id": o.id, "tipo": o.tipo, "nome": o.nome, "esquema": o.esquema, "artefato_id": o.artefato_id,
                 "linha": o.linha, "detalhes": o.detalhes or {}, "plataforma": o.plataforma}
         det = base["detalhes"]
-        if o.plataforma == "odi":
-            cat.odi[o.tipo].setdefault(chave(o.nome), base)
+        if o.plataforma == "ETL":
+            cat.ETL[o.tipo].setdefault(chave(o.nome), base)
             continue
         if o.tipo == "TABLE":
             cols = {c["nome"]: dict(c) for c in det.get("colunas", [])}
@@ -133,7 +133,7 @@ def construir(artefatos: list[Artefato], objetos: list[ObjetoTecnico]) -> Catalo
 
 
 def linhagem(cat: Catalogo) -> list[dict]:
-    """Arestas origem → destino derivadas de views, DML e mappings ODI."""
+    """Arestas origem → destino derivadas de views, DML e mappings ETL."""
     arestas = []
     for v in cat.views.values():
         for t in v["detalhes"].get("le_de", []):
@@ -143,11 +143,11 @@ def linhagem(cat: Catalogo) -> list[dict]:
             for t in op.get("le_de", []):
                 if chave(t) != chave(op["tabela"]):
                     arestas.append({"origem": chave(t), "destino": chave(op["tabela"]), "via": f"{op['operacao']} em {op['origem']}"})
-    for m in cat.odi.get("ODI_MAPPING", {}).values():
+    for m in cat.ETL.get("ETL_MAPPING", {}).values():
         alvo = m["detalhes"].get("alvo")
         for f in m["detalhes"].get("fontes", []):
             if alvo:
-                arestas.append({"origem": chave(f), "destino": chave(alvo), "via": f"Mapping ODI {m['nome']}"})
+                arestas.append({"origem": chave(f), "destino": chave(alvo), "via": f"Mapping ETL {m['nome']}"})
     vistos, unicas = set(), []
     for a in arestas:
         k = (a["origem"], a["destino"], a["via"])

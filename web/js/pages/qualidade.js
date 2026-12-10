@@ -82,7 +82,7 @@ export async function secaoDaAnalise(el, a) {
         <div class="small"><b>Política aplicada:</b> ${pol ? `versão ${esc(pol.versao)}, aprovada por ${esc(pol.aprovada_por || '—')}` : d.politica_vigente ? `nenhuma — a versão ${esc(d.politica_vigente)} foi aprovada depois desta avaliação` : 'nenhuma (não há política aprovada)'}</div>
         <div class="small"><b>Revisão humana:</b> ${esc(v.revisao.texto)}</div>
         <div class="small"><b>Emissão formal:</b> ${par ? `parecer ${esc(par.numero)} (${esc(par.conclusao_texto)})${v.pareceres_emitidos.length > 1 ? ` · ${v.pareceres_emitidos.length} emissões` : ''}` : 'não emitido'}</div>
-        <div class="small qg-consultivo">Consultivo: não autoriza implantação nem altera o JIRA.</div>
+        <div class="small qg-consultivo">Consultivo: não autoriza implantação nem altera o origem externa.</div>
       </div>
       <div class="qg-indices">
         ${medidor('ICT — Índice de Conformidade Técnica', v.ict, lim && lim.ict, 'do que foi verificado, quanto está conforme (ponderado pela criticidade)')}
@@ -183,7 +183,7 @@ function desenhar(corpo, a, d, est, R, p, recarregar) {
         <div class="kpi-label">Resultado do Quality Gate</div>
         <div class="qg-res-texto"><span aria-hidden="true">${ICONE_RESULTADO[a.resultado] || ''}</span> ${esc(a.resultado_texto)}</div>
         <div class="small">${pol ? `Política v${pol.versao}` : 'Sem política aprovada'} · avaliação nº ${a.sequencia} · ${a.origem === 'automatica' ? 'gerada após a análise' : 'política reaplicada'}</div>
-        <div class="small qg-consultivo">Consultivo: não autoriza implantação nem altera o JIRA.</div>
+        <div class="small qg-consultivo">Consultivo: não autoriza implantação nem altera o origem externa.</div>
       </div>
       <div class="qg-indices">
         ${medidor('ICT — Índice de Conformidade Técnica', ind.ict, pol && pol.parametros.ict, 'do que foi verificado, quanto está conforme (ponderado pela criticidade)')}

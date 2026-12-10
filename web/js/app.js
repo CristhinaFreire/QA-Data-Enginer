@@ -3,8 +3,8 @@ import { MARCA } from './marca.js?v=2deb5a918a';
 import { ativarDicas } from './componentes.js?v=2deb5a918a';
 import * as dashboard from './pages/dashboard.js?v=2deb5a918a';
 import * as upload from './pages/upload.js?v=2deb5a918a';
-import * as oracle from './pages/oracle.js?v=2deb5a918a';
-import * as odi from './pages/odi.js?v=2deb5a918a';
+import * as DW from './pages/DW.js?v=2deb5a918a';
+import * as ETL from './pages/ETL.js?v=2deb5a918a';
 import * as qa from './pages/qa.js?v=2deb5a918a';
 import * as documentacao from './pages/documentacao.js?v=2deb5a918a';
 import * as governanca from './pages/governanca.js?v=2deb5a918a';
@@ -19,8 +19,8 @@ const ICONES = {
   projetos: I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   importar: I('<path d="M4 4h7l2 2h7v4"/><path d="M4 4v14a2 2 0 0 0 2 2h6"/><path d="M18 13v8M14 17l4 4 4-4"/>'),
   upload: I('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'),
-  oracle: I('<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
-  odi: I('<circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M7.5 18h3a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>'),
+  DW: I('<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+  ETL: I('<circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M7.5 18h3a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>'),
   qa: I('<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/>'),
   'busca-local': I('<circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/>'),
   documentacao: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>'),
@@ -42,8 +42,8 @@ const ROTAS = [
   { grupo: 'Resultados da análise' },
   { id: 'qa', t: 'Quality Assurance', m: qa },
   { id: 'documentacao', t: 'Documentação Técnica', m: documentacao },
-  { id: 'oracle', t: 'Análise de artefatos DW', m: oracle },
-  { id: 'odi', t: 'Análise de ETL', m: odi },
+  { id: 'DW', t: 'Análise de artefatos DW', m: DW },
+  { id: 'ETL', t: 'Análise de ETL', m: ETL },
   { id: 'historico', t: 'Histórico de Análises', m: historico },
   // Área única "Padrões e Regras": três seções integradas (as rotas #/padroes e #/descoberta são as de sempre).
   { grupo: 'Padrões e Regras' },

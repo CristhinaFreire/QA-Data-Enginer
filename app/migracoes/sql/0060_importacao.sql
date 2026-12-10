@@ -23,8 +23,8 @@ CREATE TABLE importacoes (
     pacote_sha256       CHAR(64)      NOT NULL,
     pacote_tamanho      INTEGER       NOT NULL DEFAULT 0,
     pacote_caminho      VARCHAR(1000) NULL,
-    ref_jira            VARCHAR(100)  NULL,
-    link_sharepoint     VARCHAR(2000) NULL,
+    ref_origem            VARCHAR(100)  NULL,
+    link_diretorio     VARCHAR(2000) NULL,
     resumo              JSON          NOT NULL DEFAULT '{}',
     criado_por          VARCHAR(120)  NOT NULL DEFAULT '',
     criado_em           DATETIME      NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE importacoes (
     confirmado_em       DATETIME      NULL,
     encerrado_em        DATETIME      NULL,
     CONSTRAINT ck_importacoes_modo   CHECK (modo IN ('novo_projeto', 'projeto_existente')),
-    CONSTRAINT ck_importacoes_fonte  CHECK (fonte IN ('pacote_local', 'jira', 'sharepoint')),
+    CONSTRAINT ck_importacoes_fonte  CHECK (fonte IN ('pacote_local', 'origem externa', 'diretório externo')),
     CONSTRAINT ck_importacoes_estado CHECK (estado IN ('em_revisao', 'confirmada', 'cancelada', 'expirada', 'falhou')),
     CONSTRAINT ck_importacoes_pacote CHECK (pacote_tipo IN ('zip', 'pasta')),
     CONSTRAINT ck_importacoes_confirmada CHECK (estado <> 'confirmada' OR confirmado_em IS NOT NULL)
@@ -108,7 +108,7 @@ CREATE TABLE artefato_origens (
     obtido_por            VARCHAR(120)  NOT NULL DEFAULT '',
     CONSTRAINT uq_artefato_origens_artefato UNIQUE (artefato_id),
     CONSTRAINT uq_artefato_origens_versao   UNIQUE (projeto_id, fonte, chave_origem, numero_versao),
-    CONSTRAINT ck_artefato_origens_fonte    CHECK (fonte IN ('pacote_local', 'jira', 'sharepoint')),
+    CONSTRAINT ck_artefato_origens_fonte    CHECK (fonte IN ('pacote_local', 'origem externa', 'diretório externo')),
     CONSTRAINT ck_artefato_origens_numero   CHECK (numero_versao >= 1),
     CONSTRAINT ck_artefato_origens_anterior CHECK (versao_anterior_id IS NULL OR versao_anterior_id <> id)
 );

@@ -1,4 +1,4 @@
-"""Leitura tolerante de exports XML do Oracle Data Integrator (ODI 11g/12c).
+"""Leitura tolerante de exports XML do DW Data Integrator (ETL 11g/12c).
 
 O formato de export (`<SunopsisExport>` com elementos `<Object class="...">` e
 `<Field name="...">`) não é documentado oficialmente. Este parser é heurístico:
@@ -14,29 +14,29 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 CLASSES = {
-    "SnpProject": "ODI_PROJECT",
-    "SnpFolder": "ODI_FOLDER",
-    "SnpMapping": "ODI_MAPPING",
+    "SnpProject": "ETL_PROJECT",
+    "SnpFolder": "ETL_FOLDER",
+    "SnpMapping": "ETL_MAPPING",
     "SnpMapComp": "_COMPONENTE",
-    "SnpPop": "ODI_INTERFACE",
-    "SnpPackage": "ODI_PACKAGE",
+    "SnpPop": "ETL_INTERFACE",
+    "SnpPackage": "ETL_PACKAGE",
     "SnpStep": "_STEP",
     "SnpTrt": "_TRT",
     "SnpLineTrt": "_LINHA_TRT",
-    "SnpVar": "ODI_VARIABLE",
-    "SnpScen": "ODI_SCENARIO",
-    "SnpTable": "ODI_DATASTORE",
+    "SnpVar": "ETL_VARIABLE",
+    "SnpScen": "ETL_SCENARIO",
+    "SnpTable": "ETL_DATASTORE",
     "SnpCol": "_COLUNA",
-    "SnpModel": "ODI_MODEL",
-    "SnpLoadPlan": "ODI_LOADPLAN",
+    "SnpModel": "ETL_MODEL",
+    "SnpLoadPlan": "ETL_LOADPLAN",
     "SnpTxtHeader": "_TEXTO",
     "SnpTxt": "_TEXTO",
 }
 CAMPOS_NOME = ["Name", "PopName", "PackName", "TrtName", "VarName", "ScenName", "TableName", "ModName",
                "FolderName", "ProjectName", "StepName", "ColName", "LschemaName"]
 CAMPOS_TEXTO = ["Txt", "DefTxt", "TxtTech", "SqlText", "Expression", "RefreshQuery", "Text"]
-TIPOS_TRT = {"U": "ODI_PROCEDURE", "KI": "ODI_KM", "KL": "ODI_KM", "KC": "ODI_KM", "KJ": "ODI_KM",
-             "KR": "ODI_KM", "KS": "ODI_KM", "KX": "ODI_KM", "KG": "ODI_KM"}
+TIPOS_TRT = {"U": "ETL_PROCEDURE", "KI": "ETL_KM", "KL": "ETL_KM", "KC": "ETL_KM", "KJ": "ETL_KM",
+             "KR": "ETL_KM", "KS": "ETL_KM", "KX": "ETL_KM", "KG": "ETL_KM"}
 
 
 class OdiFormatoInvalido(ValueError):
@@ -75,9 +75,9 @@ def _verdadeiro(v: str | None) -> bool:
     return (v or "").strip().lower() in {"1", "true", "y", "s", "sim"}
 
 
-def parece_odi(texto: str) -> bool:
+def parece_etl(texto: str) -> bool:
     cab = texto[:4000]
-    return "SunopsisExport" in cab or "com.sunopsis" in cab or "oracle.odi" in cab
+    return "SunopsisExport" in cab or "com.sunopsis" in cab or "DW.ETL" in cab
 
 
 def analisar_export(texto: str) -> ResultadoODI:
@@ -104,19 +104,19 @@ def analisar_export(texto: str) -> ResultadoODI:
         n_antes = len(r.objetos)
         _classificar_objeto(r, atual, tipo, nome, c)
         if len(r.objetos) > n_antes and c.get("FirstDate"):
-            # data de criação registrada pelo repositório ODI (evidência de objeto novo, quando houver data de corte declarada)
+            # data de criação registrada pelo repositório ETL (evidência de objeto novo, quando houver data de corte declarada)
             r.objetos[-1]["detalhes"].setdefault("criado_em", c["FirstDate"])
     _pos_processar(r)
     if r.classes_desconhecidas:
-        r.avisos.append("Classes ODI não interpretadas foram preservadas apenas como contagem.")
+        r.avisos.append("Classes ETL não interpretadas foram preservadas apenas como contagem.")
     return r
 
 
 def _classificar_objeto(r: "ResultadoODI", atual: dict, tipo: str, nome: str, c: dict) -> None:
-    if tipo in ("ODI_MAPPING", "ODI_INTERFACE"):
+    if tipo in ("ETL_MAPPING", "ETL_INTERFACE"):
         item = {"tipo": tipo, "nome": nome, "detalhes": {
             "pasta": c.get("FolderName", ""), "descricao": c.get("Description", ""),
-            "componentes": [], "fontes": [], "alvo": c.get("TableName", "") if tipo == "ODI_INTERFACE" else "",
+            "componentes": [], "fontes": [], "alvo": c.get("TableName", "") if tipo == "ETL_INTERFACE" else "",
             "alvo_inferido": False, "km": c.get("KmName", ""), "campos": _resumo(c)}}
         r.objetos.append(item)
         atual["mapping"] = item
@@ -126,7 +126,7 @@ def _classificar_objeto(r: "ResultadoODI", atual: dict, tipo: str, nome: str, c:
                 "tabela": c.get("BoundObjectName") or c.get("QualifiedName") or "",
                 "alvo": _verdadeiro(c.get("IsTarget")), "expressao": c.get("Expression", "")}
         det["componentes"].append(comp)
-    elif tipo == "ODI_PACKAGE":
+    elif tipo == "ETL_PACKAGE":
         item = {"tipo": tipo, "nome": nome, "detalhes": {"descricao": c.get("Description", ""), "passos": [],
                                                           "campos": _resumo(c)}}
         r.objetos.append(item)
@@ -140,7 +140,7 @@ def _classificar_objeto(r: "ResultadoODI", atual: dict, tipo: str, nome: str, c:
             "inicio": _verdadeiro(c.get("IndStart") or c.get("FirstStep"))})
     elif tipo == "_TRT":
         tt = (c.get("TrtType") or "U").upper()
-        item = {"tipo": TIPOS_TRT.get(tt, "ODI_PROCEDURE"), "nome": nome,
+        item = {"tipo": TIPOS_TRT.get(tt, "ETL_PROCEDURE"), "nome": nome,
                 "detalhes": {"tipo_trt": tt, "descricao": c.get("Description", ""), "comandos": []}}
         r.objetos.append(item)
         atual["trt"] = item
@@ -154,18 +154,18 @@ def _classificar_objeto(r: "ResultadoODI", atual: dict, tipo: str, nome: str, c:
         txt = next((c[k] for k in CAMPOS_TEXTO if c.get(k)), "")
         alvo = atual["var"] if atual["var"] and c.get("TxtType", "").lower().startswith("var") else atual["trt"]
         if txt and alvo is not None:
-            if alvo["tipo"] == "ODI_VARIABLE":
+            if alvo["tipo"] == "ETL_VARIABLE":
                 alvo["detalhes"]["consulta_refresh"] = txt
             elif alvo["detalhes"]["comandos"] and not alvo["detalhes"]["comandos"][-1]["texto"]:
                 alvo["detalhes"]["comandos"][-1]["texto"] = txt
-    elif tipo == "ODI_VARIABLE":
+    elif tipo == "ETL_VARIABLE":
         item = {"tipo": tipo, "nome": nome, "detalhes": {
             "tipo_dado": c.get("VarDatatype", ""), "valor_padrao": c.get("DefV", ""),
             "historico": c.get("IndStore", ""), "descricao": c.get("Description", ""),
             "consulta_refresh": next((c[k] for k in CAMPOS_TEXTO if c.get(k)), "")}}
         r.objetos.append(item)
         atual["var"] = item
-    elif tipo == "ODI_DATASTORE":
+    elif tipo == "ETL_DATASTORE":
         item = {"tipo": tipo, "nome": nome, "detalhes": {
             "recurso": c.get("ResName", nome), "modelo": c.get("ModName", ""), "colunas": [],
             "descricao": c.get("Description", "")}}
@@ -182,7 +182,7 @@ def _classificar_objeto(r: "ResultadoODI", atual: dict, tipo: str, nome: str, c:
 def _pos_processar(r: "ResultadoODI") -> None:
     # alvo inferido dos mappings 12c
     for o in r.objetos:
-        if o["tipo"] == "ODI_MAPPING":
+        if o["tipo"] == "ETL_MAPPING":
             det = o["detalhes"]
             ds = [cp for cp in det["componentes"] if cp["tipo"] in ("DATASTORE", "TARGET", "SOURCE") or cp["tabela"]]
             alvos = [cp for cp in ds if cp["alvo"]]

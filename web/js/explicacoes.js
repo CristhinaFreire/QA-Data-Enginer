@@ -20,7 +20,7 @@ export function secaoIA(cfg) {
       <p class="small muted m-0">Código Python, parsers, heurísticas e regras estruturadas. Não depende de modelo de linguagem.</p>
       <ul>
         <li>Identificação de formatos e extração (Ingestão).</li>
-        <li>Parsers de SQL/DDL/PL-SQL e de exports ODI (DW e ETL).</li>
+        <li>Parsers de SQL/DDL/PL-SQL e de exports ETL (DW e ETL).</li>
         <li>Heurísticas de leitura documental (Contexto).</li>
         <li>Verificações diagnósticas e motor de regras (QA).</li>
         <li>Documento Word por modelo e diagramas (Documentador).</li>
@@ -29,9 +29,9 @@ export function secaoIA(cfg) {
     <div class="split-col ia"><span class="chip chip-ia">IA complementar</span><h3>Inteligência artificial (opcional)</h3>
       <p class="small muted m-0">Usada apenas pelo agente Contexto para complementar a interpretação de documentos, quando habilitada e autorizada.</p>
       <ul>
-        <li>Ajuda a entender descrições, identificar lacunas e organizar informações de contexto, orientada pela skill <code>qa_local-oracle-odi</code>.</li>
+        <li>Ajuda a entender descrições, identificar lacunas e organizar informações de contexto, orientada pela skill <code>qa_local-DW-ETL</code>.</li>
         <li>Itens vindos da IA aparecem marcados e nunca geram conformidade técnica.</li>
-        <li>Não executa os outros agentes, não aprova regras e não acessa bancos Oracle nem repositórios ODI.</li>
+        <li>Não executa os outros agentes, não aprova regras e não acessa bancos DW nem repositórios ETL.</li>
         <li>Não substitui a revisão humana.</li>
       </ul></div>
   </div>
@@ -51,10 +51,10 @@ export function secaoIntegracoes(cfg) {
   if (!cfg) return '<div class="callout callout-warn"><div>Não foi possível ler a configuração (/api/configuracoes).</div></div>';
   const ia = estadoIA(cfg);
   return `<div class="integ">
-    ${card(`${ICO.oracle} Consulta ao banco Oracle`, badge('nao_verificado', 'fora do escopo (temporário)'),
-      'Nenhuma conexão com bancos Oracle. A consulta aos ambientes foi retirada do escopo até existir autenticação institucional (conta de serviço). A Análise de artefatos DW e o Agente Oracle usam só os scripts SQL/DDL enviados.')}
-    ${card(`${ICO.odi} ODI`, badge('ok', 'leitura de exports XML'),
-      'Exports do ODI enviados por upload são interpretados. Não há conexão com o repositório ODI nem disparo de cargas.')}
+    ${card(`${ICO.DW} Consulta ao banco DW`, badge('nao_verificado', 'fora do escopo (temporário)'),
+      'Nenhuma conexão com bancos DW. A consulta aos ambientes foi retirada do escopo até existir autenticação institucional (conta de serviço). A Análise de artefatos DW e o Agente DW usam só os scripts SQL/DDL enviados.')}
+    ${card(`${ICO.ETL} ETL`, badge('ok', 'leitura de exports XML'),
+      'Exports do ETL enviados por upload são interpretados. Não há conexão com o repositório ETL nem disparo de cargas.')}
     ${card(`${ICO.contexto} Inteligência artificial`, ia.badge, esc(ia.texto))}
     ${card(`${ICO.documentador} Documento Word`, cfg.documentacao.modelo_encontrado ? badge('ok', 'modelo encontrado') : badge('erro', 'modelo não encontrado'),
       'Gerado localmente sobre o modelo timbrado da Equipe, sem serviço externo.')}

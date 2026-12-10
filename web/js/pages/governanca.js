@@ -662,7 +662,7 @@ export async function renderComoFunciona(view, _partes, vivo) {
       <p class="muted small">Uma única aprovação é suficiente: do Sênior ou de um Gestor de Governança. Não há votação nem aprovação complementar. Quem aprova a própria proposta confirma isso na tela, e o histórico registra.</p>
     </div>
 
-    <div class="section"><div class="section-head"><div><div class="section-kicker">Exemplo prático</div><h2>Nomenclatura de Views Oracle: de prefixo para sufixo</h2>
+    <div class="section"><div class="section-head"><div><div class="section-kicker">Exemplo prático</div><h2>Nomenclatura de Views DW: de prefixo para sufixo</h2>
       <p>O padrão desejado: o nome de toda view termina com <code>_VW</code>.</p></div></div>
       <div class="card"><ol class="cf-passos">
         ${passo(1, 'Alteração proposta', 'Na ficha da regra, <b>Propor alteração</b>: título "Sufixo _VW para views", critério <span class="mono">nomenclatura · VIEW · ^[A-Z0-9_]+_VW$</span> e os exemplos em SQL. A regra em vigor não muda enquanto a proposta está pendente.')}

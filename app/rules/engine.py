@@ -20,10 +20,10 @@ from ..analysis.diagnosticos import DadosAnalise
 from ..analysis.sql_lexer import limpar
 from . import coleta
 
-ALVOS_ORACLE = ["TABLE", "VIEW", "MATERIALIZED VIEW", "INDEX", "SEQUENCE", "PROCEDURE", "FUNCTION", "PACKAGE",
+ALVOS_DW = ["TABLE", "VIEW", "MATERIALIZED VIEW", "INDEX", "SEQUENCE", "PROCEDURE", "FUNCTION", "PACKAGE",
                 "PACKAGE BODY", "TRIGGER", "SYNONYM", "COLUMN", "CONSTRAINT"]
-ALVOS_ODI = ["ODI_MAPPING", "ODI_INTERFACE", "ODI_PACKAGE", "ODI_PROCEDURE", "ODI_VARIABLE", "ODI_SCENARIO",
-             "ODI_DATASTORE", "ODI_KM", "ODI_FOLDER", "ODI_PROJECT", "ODI_MODEL", "ODI_LOADPLAN"]
+ALVOS_ODI = ["ETL_MAPPING", "ETL_INTERFACE", "ETL_PACKAGE", "ETL_PROCEDURE", "ETL_VARIABLE", "ETL_SCENARIO",
+             "ETL_DATASTORE", "ETL_KM", "ETL_FOLDER", "ETL_PROJECT", "ETL_MODEL", "ETL_LOADPLAN"]
 
 TIPOS_VERIFICACAO: dict[str, dict] = {
     "nomenclatura": {
@@ -44,13 +44,13 @@ TIPOS_VERIFICACAO: dict[str, dict] = {
     },
     "padrao_proibido": {
         "descricao": "Expressão regular não pode ocorrer no código (comentários e strings são ignorados).",
-        "parametros": {"padrao": "regex", "escopo": "lista: sql, odi (default ambos)"},
+        "parametros": {"padrao": "regex", "escopo": "lista: sql, ETL (default ambos)"},
         "obrigatorios": ["padrao"],
-        "exemplo": {"tipo": "padrao_proibido", "padrao": "\\bSELECT\\s+\\*", "escopo": ["sql", "odi"]},
+        "exemplo": {"tipo": "padrao_proibido", "padrao": "\\bSELECT\\s+\\*", "escopo": ["sql", "ETL"]},
     },
     "padrao_obrigatorio": {
         "descricao": "Cada programa alvo deve conter a expressão regular (comentários e strings ignorados).",
-        "parametros": {"alvo": "lista: PROCEDURE, FUNCTION, PACKAGE BODY, TRIGGER, ODI_PROCEDURE", "padrao": "regex"},
+        "parametros": {"alvo": "lista: PROCEDURE, FUNCTION, PACKAGE BODY, TRIGGER, ETL_PROCEDURE", "padrao": "regex"},
         "obrigatorios": ["alvo", "padrao"],
         "exemplo": {"tipo": "padrao_obrigatorio", "alvo": ["PROCEDURE", "PACKAGE BODY"], "padrao": "\\bEXCEPTION\\b"},
     },
@@ -66,26 +66,26 @@ TIPOS_VERIFICACAO: dict[str, dict] = {
         "obrigatorios": ["nivel"],
         "exemplo": {"tipo": "comentario_obrigatorio", "nivel": "tabela", "filtro": "^(DIM|FAT)_"},
     },
-    "descricao_odi_obrigatoria": {
-        "descricao": "Objetos ODI alvo devem possuir descrição preenchida.",
-        "parametros": {"alvo": "lista de tipos ODI"},
+    "descricao_etl_obrigatoria": {
+        "descricao": "Objetos ETL alvo devem possuir descrição preenchida.",
+        "parametros": {"alvo": "lista de tipos ETL"},
         "obrigatorios": ["alvo"],
-        "exemplo": {"tipo": "descricao_odi_obrigatoria", "alvo": ["ODI_MAPPING", "ODI_PACKAGE"]},
+        "exemplo": {"tipo": "descricao_etl_obrigatoria", "alvo": ["ETL_MAPPING", "ETL_PACKAGE"]},
     },
     "constraint_nomeada": {
-        "descricao": "Constraints dos tipos informados devem ter nome explícito (nada de SYS_C… gerado pelo Oracle).",
+        "descricao": "Constraints dos tipos informados devem ter nome explícito (nada de SYS_C… gerado pelo DW).",
         "parametros": {"tipos": "lista opcional: PK, FK, UK, CK (default todos)", "filtro": "regex opcional de tabela"},
         "obrigatorios": [],
         "exemplo": {"tipo": "constraint_nomeada", "tipos": ["PK", "FK", "UK", "CK"]},
     },
     "nomenclatura_padrao": {
-        "descricao": "Critério do Padrão de Nomenclatura · ODI e Oracle (proposta v0.1). Só avalia objetos com escopo comprovado "
-                     "(novos, nos schemas do documento ou no ODI); sem evidência, registra aplicabilidade indeterminada.",
+        "descricao": "Critério do Padrão de Nomenclatura · ETL e DW (proposta v0.1). Só avalia objetos com escopo comprovado "
+                     "(novos, nos schemas do documento ou no ETL); sem evidência, registra aplicabilidade indeterminada.",
         "parametros": {"criterio": "identificador em app/rules/nomenclatura.py (CRITERIOS)",
                        "tipos": "opcional (programa_oracle): PACKAGE, PACKAGE BODY, PROCEDURE, FUNCTION, TRIGGER",
                        "fonte": "documento e seção de origem", "pendencias": "códigos PEND-* relacionados"},
         "obrigatorios": ["criterio"],
-        "exemplo": {"tipo": "nomenclatura_padrao", "criterio": "odi_pasta", "fonte": {"id": "PNOM-0.1", "secao": "9"}},
+        "exemplo": {"tipo": "nomenclatura_padrao", "criterio": "etl_pasta", "fonte": {"id": "PNOM-0.1", "secao": "9"}},
     },
     "builtin": {
         "descricao": "Promove uma verificação diagnóstica embutida (código DIAG-*) a regra do catálogo.",
@@ -97,9 +97,9 @@ TIPOS_VERIFICACAO: dict[str, dict] = {
         "descricao": "Critério CONTEXTUAL: não tem validador. É avaliado pela IA, quando a análise é executada com IA, sobre os "
                      "arquivos da execução. O resultado é risco potencial ou recomendação — nunca conformidade nem não conformidade.",
         "parametros": {"orientacao": "texto: o que observar e por quê (escreva entre aspas os termos que identificam o ponto de atenção)",
-                       "tecnologia": "oracle | odi | documento | todas (padrão: todas) — define os arquivos e o agente que recebem a regra"},
+                       "tecnologia": "DW | ETL | documento | todas (padrão: todas) — define os arquivos e o agente que recebem a regra"},
         "obrigatorios": ["orientacao"],
-        "exemplo": {"tipo": "analise_contextual", "tecnologia": "oracle",
+        "exemplo": {"tipo": "analise_contextual", "tecnologia": "DW",
                     "orientacao": "Observar junções sem condição explícita e o uso de \"SELECT DISTINCT\" para esconder duplicidade de linhas."},
     },
 }
@@ -110,7 +110,7 @@ TIPOS_VERIFICACAO: dict[str, dict] = {
 #   hibrida        — validador decide; ``orientacao_ia`` (opcional em qualquer tipo determinístico) pede à IA um complemento,
 #                    que nunca altera o resultado do validador.
 METODOS = {"deterministica": "Determinística", "contextual": "Contextual com IA", "hibrida": "Híbrida"}
-TECNOLOGIAS_CONTEXTUAL = ("oracle", "odi", "documento", "todas")
+TECNOLOGIAS_CONTEXTUAL = ("DW", "ETL", "documento", "todas")
 PARAMETRO_HIBRIDO = "orientacao_ia"
 
 
@@ -124,21 +124,21 @@ def metodo_verificacao(verif: dict | None) -> str:
 def requisito(verif: dict) -> str:
     """Artefato necessário para que a regra possa ser avaliada."""
     tipo = verif.get("tipo")
-    if tipo in ("nomenclatura", "descricao_odi_obrigatoria", "padrao_obrigatorio"):
+    if tipo in ("nomenclatura", "descricao_etl_obrigatoria", "padrao_obrigatorio"):
         alvos = verif.get("alvo") or []
         partes = []
         if any(a in ALVOS_ODI for a in alvos):
-            partes.append("XML ODI")
+            partes.append("XML ETL")
         if any(a in ("PROCEDURE", "FUNCTION", "PACKAGE", "PACKAGE BODY", "TRIGGER") for a in alvos):
             partes.append("SQL/PL-SQL")
         if any(a in ("TABLE", "VIEW", "MATERIALIZED VIEW", "INDEX", "SEQUENCE", "SYNONYM", "COLUMN", "CONSTRAINT") for a in alvos):
-            partes.append("SQL/DDL ou consulta Oracle")
+            partes.append("SQL/DDL ou consulta DW")
         return " ou ".join(partes) or "artefatos técnicos"
-    return {"colunas_obrigatorias": "SQL/DDL ou consulta Oracle", "tipo_dado_proibido": "SQL/DDL ou consulta Oracle",
-            "constraint_nomeada": "SQL/DDL ou consulta Oracle",
-            "nomenclatura_padrao": "DDL/SQL ou XML ODI dos objetos e declaração de escopo (nomenclatura_qa)",
-            "comentario_obrigatorio": "SQL/DDL (COMMENT ON) ou consulta Oracle",
-            "padrao_proibido": "SQL/PL-SQL ou procedures ODI",
+    return {"colunas_obrigatorias": "SQL/DDL ou consulta DW", "tipo_dado_proibido": "SQL/DDL ou consulta DW",
+            "constraint_nomeada": "SQL/DDL ou consulta DW",
+            "nomenclatura_padrao": "DDL/SQL ou XML ETL dos objetos e declaração de escopo (nomenclatura_qa)",
+            "comentario_obrigatorio": "SQL/DDL (COMMENT ON) ou consulta DW",
+            "padrao_proibido": "SQL/PL-SQL ou procedures ETL",
             "analise_contextual": "análise executada com IA (critério contextual: não é verificado pelo validador)",
             "builtin": "artefatos exigidos pela verificação " + str(verif.get("verificacao", ""))}.get(tipo, "artefatos técnicos")
 
@@ -183,7 +183,7 @@ def validar_verificacao(v: dict) -> dict:
     if "alvo" in v and isinstance(v["alvo"], str):
         v = {**v, "alvo": [v["alvo"]]}
     if v.get("alvo"):
-        validos = set(ALVOS_ORACLE + ALVOS_ODI)
+        validos = set(ALVOS_DW + ALVOS_ODI)
         inval = [a for a in v["alvo"] if a.upper() not in validos]
         if inval:
             raise VerificacaoInvalida(f"Alvo(s) inválido(s): {', '.join(inval)}")
@@ -212,12 +212,12 @@ def _rx(p: str):
 
 def _objetos(cat: Catalogo, alvos: list[str]) -> list[dict]:
     out = []
-    for o in cat.todos_oracle():
+    for o in cat.todos_dw():
         if o["tipo"] in alvos:
             out.append(o)
     for tipo in alvos:
         if tipo in ALVOS_ODI:
-            out.extend(cat.odi.get(tipo, {}).values())
+            out.extend(cat.ETL.get(tipo, {}).values())
     if "COLUMN" in alvos:
         for t in cat.tabelas.values():
             for c in t["colunas"].values():
@@ -298,10 +298,10 @@ def _avaliar(verif: dict, d: DadosAnalise, diag_achados: list[dict]) -> Resultad
                                     "evidencia": f"TABLE {t['nome']}: " + " | ".join(ev)})
     elif tipo == "padrao_proibido":
         rx = _rx(verif["padrao"])
-        escopo = verif.get("escopo") or ["sql", "odi"]
+        escopo = verif.get("escopo") or ["sql", "ETL"]
         for f in d.fontes:
-            origem_odi = bool(f.objeto)
-            if (origem_odi and "odi" not in escopo) or (not origem_odi and "sql" not in escopo):
+            origem_etl = bool(f.objeto)
+            if (origem_etl and "ETL" not in escopo) or (not origem_etl and "sql" not in escopo):
                 continue
             _conta(r, f.objeto or f.rotulo, f.artefato_id)
             for m in rx.finditer(f.tl.limpo):
@@ -323,15 +323,15 @@ def _avaliar(verif: dict, d: DadosAnalise, diag_achados: list[dict]) -> Resultad
             if not rx.search(cmd.limpo):
                 r.violacoes.append({"objeto": p["nome"], "artefato_id": p["artefato_id"], "linha": p["linha"],
                                     "evidencia": f"{p['tipo']} {p['nome']} não contém /{verif['padrao']}/"})
-        if "ODI_PROCEDURE" in alvos:
-            for pr in cat.odi.get("ODI_PROCEDURE", {}).values():
+        if "ETL_PROCEDURE" in alvos:
+            for pr in cat.ETL.get("ETL_PROCEDURE", {}).values():
                 if not passa_filtro(pr["nome"]):
                     continue
                 _conta(r, pr["nome"], pr["artefato_id"])
                 txt = "\n".join(c.get("texto", "") for c in pr["detalhes"].get("comandos", []))
                 if not rx.search(limpar(txt).limpo):
                     r.violacoes.append({"objeto": pr["nome"], "artefato_id": pr["artefato_id"], "linha": None,
-                                        "evidencia": f"ODI_PROCEDURE {pr['nome']} não contém /{verif['padrao']}/"})
+                                        "evidencia": f"ETL_PROCEDURE {pr['nome']} não contém /{verif['padrao']}/"})
     elif tipo == "tipo_dado_proibido":
         proib = {t.upper() for t in verif["tipos"]}
         for t in cat.tabelas.values():
@@ -359,7 +359,7 @@ def _avaliar(verif: dict, d: DadosAnalise, diag_achados: list[dict]) -> Resultad
             if prob:
                 r.violacoes.append({"objeto": t["nome"], "artefato_id": t["artefato_id"], "linha": t["linha"],
                                     "evidencia": f"TABLE {t['nome']}: " + "; ".join(prob)})
-    elif tipo == "descricao_odi_obrigatoria":
+    elif tipo == "descricao_etl_obrigatoria":
         for o in _objetos(cat, verif["alvo"]):
             _conta(r, o["nome"], o.get("artefato_id"))
             if not (o["detalhes"].get("descricao") or "").strip():
@@ -377,7 +377,7 @@ def _avaliar(verif: dict, d: DadosAnalise, diag_achados: list[dict]) -> Resultad
             sem = [f"{c['tipo']}({', '.join(c.get('colunas', []))})" for c in cons if not c.get("nome")]
             if sem:
                 r.violacoes.append({"objeto": t["nome"], "artefato_id": t["artefato_id"], "linha": t["linha"],
-                                    "evidencia": f"TABLE {t['nome']}: constraint sem nome (o Oracle gera SYS_C…): " + ", ".join(sem)})
+                                    "evidencia": f"TABLE {t['nome']}: constraint sem nome (o DW gera SYS_C…): " + ", ".join(sem)})
     elif tipo == "nomenclatura_padrao":
         from .nomenclatura import avaliar_criterio, contexto_de
         ctx = d.nomenclatura or contexto_de(cat, list(cat.artefatos.values()))

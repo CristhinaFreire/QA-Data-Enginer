@@ -1,10 +1,10 @@
 # Skills de interpretação
 
-Skill que orienta o Claude na interpretação documental (já incluída, com o Padrão de Nomenclatura · ODI e Oracle — proposta v0.1):
+Skill que orienta o Claude na interpretação documental (já incluída, com o Padrão de Nomenclatura · ETL e DW — proposta v0.1):
 
 ```
 skills/
-└── qa_local-oracle-odi/
+└── qa_local-DW-ETL/
     └── SKILL.md
 ```
 

@@ -1,4 +1,4 @@
-"""Interpretação documental assistida por IA (opcional) orientada pela skill `qa_local-oracle-odi`.
+"""Interpretação documental assistida por IA (opcional) orientada pela skill `qa_local-DW-ETL`.
 
 Fluxo:
   1. A análise documental determinística (`analysis/documental.py`) SEMPRE executa.
@@ -8,7 +8,7 @@ Fluxo:
      A IA nunca gera achado de conformidade técnica nem altera classificações do QA.
 Sem autorização, nenhuma chamada externa é feita e a limitação é registrada no log e na tela.
 
-A skill é procurada em `SKILLS_DIR/<nome>/SKILL.md` (padrão: ./skills/qa_local-oracle-odi/SKILL.md).
+A skill é procurada em `SKILLS_DIR/<nome>/SKILL.md` (padrão: ./skills/qa_local-DW-ETL/SKILL.md).
 """
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from pathlib import Path
 from ..config import Settings, get_settings
 from .llm import ProvedorLLM, obter_provedor
 
-INSTRUCOES_SAIDA = """Você recebe documentos de um projeto de engenharia de dados (Oracle/ODI) da QA Local.
+INSTRUCOES_SAIDA = """Você recebe documentos de um projeto de engenharia de dados (DW/ETL) da QA Local.
 Extraia SOMENTE o que estiver escrito nos documentos; não invente objetos nem regras.
 Responda apenas com JSON válido, sem texto adicional, no formato:
 {"objetivo": "", "sistemas_origem": [], "sistemas_destino": [],
- "objetos": [{"nome": "", "tipo": "TABELA|VIEW|MAPPING_ODI|PACKAGE|PROCEDURE|VARIAVEL_ODI|COLUNA|ESQUEMA"}],
+ "objetos": [{"nome": "", "tipo": "TABELA|VIEW|MAPPING_ETL|PACKAGE|PROCEDURE|VARIAVEL_ETL|COLUNA|ESQUEMA"}],
  "regras": [{"id": "", "texto": ""}], "transformacoes": [""], "requisitos": [""], "dependencias": [""],
  "lacunas": [""]}"""
 

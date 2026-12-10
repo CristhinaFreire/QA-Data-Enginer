@@ -35,7 +35,7 @@ def _aplicar_extracao(db: Session, art: Artefato, conteudo: bytes) -> None:
     art.metadados = {**(art.metadados or {}), **res.metadados}
     for o in res.objetos:
         db.add(ObjetoTecnico(
-            projeto_id=art.projeto_id, artefato_id=art.id, plataforma=o.get("plataforma", "oracle"),
+            projeto_id=art.projeto_id, artefato_id=art.id, plataforma=o.get("plataforma", "DW"),
             tipo=o["tipo"], esquema=o.get("esquema", ""), nome=o.get("nome") or "(sem nome)",
             linha=o.get("linha"), detalhes=o.get("detalhes", {})))
 

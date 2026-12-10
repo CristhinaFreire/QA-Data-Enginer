@@ -6,7 +6,7 @@ import re
 import zipfile
 from dataclasses import dataclass
 
-from ..analysis.odi_parser import parece_odi
+from ..analysis.etl_parser import parece_etl
 
 EXT_SQL = {".sql", ".ddl", ".pls", ".pks", ".pkb", ".prc", ".fnc", ".trg", ".vw", ".tab", ".plsql"}
 EXT_MAP = {
@@ -14,9 +14,9 @@ EXT_MAP = {
     ".pdf": "pdf", ".docx": "docx", ".xlsx": "xlsx", ".xlsm": "xlsx", ".csv": "csv",
     ".json": "json", ".yaml": "yaml", ".yml": "yaml", ".zip": "zip",
 }
-TIPOS = ["odi_xml", "sql", "xml", "markdown", "texto", "pdf", "docx", "xlsx", "csv", "json", "yaml", "zip", "desconhecido"]
+TIPOS = ["etl_xml", "sql", "xml", "markdown", "texto", "pdf", "docx", "xlsx", "csv", "json", "yaml", "zip", "desconhecido"]
 FAMILIA = {
-    "odi_xml": "odi", "sql": "oracle", "xml": "documento", "markdown": "documento", "texto": "documento",
+    "etl_xml": "ETL", "sql": "DW", "xml": "documento", "markdown": "documento", "texto": "documento",
     "pdf": "documento", "docx": "documento", "xlsx": "documento", "csv": "dados", "json": "documento",
     "yaml": "documento", "zip": "pacote", "desconhecido": "desconhecido",
 }
@@ -65,8 +65,8 @@ def detectar(nome: str, conteudo: bytes) -> Deteccao:
     texto, _ = decodificar(conteudo[:200_000])
     inicio = texto.lstrip()[:200]
     if ext == ".xml" or inicio.startswith("<?xml") or inicio.startswith("<SunopsisExport"):
-        if parece_odi(texto):
-            return Deteccao("odi_xml", "alta", "marcadores SunopsisExport/com.sunopsis")
+        if parece_etl(texto):
+            return Deteccao("etl_xml", "alta", "marcadores SunopsisExport/com.sunopsis")
         return Deteccao("xml", "media" if ext == ".xml" else "baixa", "XML genérico")
     if ext in EXT_SQL:
         return Deteccao("sql", "alta", f"extensão {ext}")

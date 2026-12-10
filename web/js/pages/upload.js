@@ -1,7 +1,7 @@
 import { api, esc, toast, url } from '../core.js?v=2deb5a918a';
 import { tabelaArtefatos } from './projetos.js?v=2deb5a918a';
 
-const FORMATOS = 'XML (export ODI), SQL/DDL/PL-SQL (.sql .pks .pkb .prc .vw…), Markdown, TXT, PDF, DOCX, XLSX, CSV, JSON, YAML e ZIP';
+const FORMATOS = 'XML (export ETL), SQL/DDL/PL-SQL (.sql .pks .pkb .prc .vw…), Markdown, TXT, PDF, DOCX, XLSX, CSV, JSON, YAML e ZIP';
 const ENTIDADES = ['QA Local', 'SESI', 'SENAI', 'IEL', 'CIERGS'];
 
 // O destino dos arquivos é SEMPRE escolhido por quem envia: análise avulsa, projeto existente ou criar projeto.

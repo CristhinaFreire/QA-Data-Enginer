@@ -13,7 +13,7 @@ from .. import escopo_analise
 from ..agents.orquestrador import ProjetoSemArtefatos, descrever_agentes, executar_analise
 from ..integracoes.compat import situacao_origens
 from ..integracoes.contratos import IntegracaoErro
-from ..integracoes.rastreabilidade import origens_jira, origens_sharepoint
+from ..integracoes.rastreabilidade import origens_external_origin, origens_local_dir
 from ..models import MODOS_QA, Achado, Analise, Projeto
 from ..storage import get_storage
 from .deps import (descrever_download, e_administrador, get_db, iso, negar_download, obter_ou_404, projeto_visivel_ou_404,
@@ -164,10 +164,10 @@ def achados(aid: int, request: Request, response: Response, classificacao: str |
     ordem = {"erro_comprovado": 0, "nao_conforme": 1, "recomendacao": 2, "nao_verificado": 3, "conforme": 4}
     sev = {"critica": 0, "alta": 1, "media": 2, "baixa": 3, "info": 4}
     itens = sorted(db.scalars(q), key=lambda x: (ordem.get(x.classificacao, 9), sev.get(x.severidade, 9), x.codigo))
-    try:        # v0.8.0: rastreabilidade projeto JIRA → issue → artefato → achado (compat: esquema 0 ⇒ sem origem)
+    try:        # v0.8.0: rastreabilidade projeto EXTERNAL_ORIGIN → issue → artefato → achado (compat: esquema 0 ⇒ sem origem)
         sit = situacao_origens(db, "Os achados não foram carregados.")
-        jira = origens_jira(db, [x.artefato_id for x in itens], "Os achados não foram carregados.") if sit["origem_rastreavel"] else {}
-        spo = origens_sharepoint(db, [x.artefato_id for x in itens], "Os achados não foram carregados.") \
+        external_origin = origens_external_origin(db, [x.artefato_id for x in itens], "Os achados não foram carregados.") if sit["origem_rastreavel"] else {}
+        spo = origens_local_dir(db, [x.artefato_id for x in itens], "Os achados não foram carregados.") \
             if sit["origem_rastreavel"] else {}
     except IntegracaoErro as e:
         raise HTTPException(e.status, str(e)) from e
@@ -177,8 +177,8 @@ def achados(aid: int, request: Request, response: Response, classificacao: str |
              "severidade": x.severidade, "regra_id": x.regra_id, "regra_versao": x.regra_versao, "regra_status": x.regra_status,
              "oficial": x.regra_status == "aprovada", "objeto": x.objeto, "artefato_id": x.artefato_id,
              "artefato": x.artefato_nome, "linha": x.linha, "evidencia": x.evidencia, "justificativa": x.justificativa,
-             "recomendacao": x.recomendacao, "origem_jira": jira.get(x.artefato_id),
-             "origem_sharepoint": spo.get(x.artefato_id)} for x in itens]
+             "recomendacao": x.recomendacao, "origem_external_origin": external_origin.get(x.artefato_id),
+             "origem_local_dir": spo.get(x.artefato_id)} for x in itens]
 
 
 @router.get("/analises/{aid}/documentacao", response_class=PlainTextResponse)

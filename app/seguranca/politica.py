@@ -61,8 +61,8 @@ REGRAS: list[tuple[tuple[str, ...], str, str, str]] = [
     (("POST",), rf"/importacoes/{N}/aplicar-sugestoes", ANALISTA, "importacao.aplicar_sugestoes"),
     (("POST",), rf"/importacoes/{N}/confirmar", ANALISTA, "importacao.confirmar"),
     (("POST",), rf"/importacoes/{N}/cancelar", ANALISTA, "importacao.cancelar"),
-    (("POST",), rf"/integracoes/jira/projetos/{S}/descoberta", ANALISTA, "jira.descobrir_documentos"),
-    (("POST",), rf"/integracoes/jira/projetos/{S}/resumo", ANALISTA, "jira.resumo"),
+    (("POST",), rf"/integracoes/origem externa/projetos/{S}/descoberta", ANALISTA, "origem externa.descobrir_documentos"),
+    (("POST",), rf"/integracoes/origem externa/projetos/{S}/resumo", ANALISTA, "origem externa.resumo"),
     (("POST",), r"/integracoes/descobertas", ANALISTA, "integracao.descobrir"),
     # --- fontes vinculadas ao projeto (MVP 1.1, decisão D3 de 27/11/2026): quem pode alterar o projeto pode vincular
     (("POST",), rf"/projetos/{N}/fontes", ANALISTA, "fonte.vincular"),
@@ -70,7 +70,7 @@ REGRAS: list[tuple[tuple[str, ...], str, str, str]] = [
     (("POST",), rf"/projetos/{N}/fontes/{N}/encerramento", ANALISTA, "fonte.encerrar"),
     (("POST",), rf"/projetos/{N}/fontes/{N}/descoberta", ANALISTA, "fonte.descobrir"),
     # pasta sugerida pelo nome (ou achada na pesquisa manual) e CONFIRMADA pela pessoa: mesmo critério das fontes do projeto (D3)
-    (("POST",), rf"/integracoes/jira/projetos/{S}/vinculo-por-escolha", ANALISTA, "jira.vinculo_por_escolha"),
+    (("POST",), rf"/integracoes/origem externa/projetos/{S}/vinculo-por-escolha", ANALISTA, "origem externa.vinculo_por_escolha"),
     (("POST",), rf"/integracoes/descobertas/{S}/relacionados", ANALISTA, "integracao.relacionados"),   # só leitura
     (("POST",), rf"/integracoes/descobertas/{S}/importacao", ANALISTA, "integracao.importar"),
     # --- Qualidade e Conformidade (MVP 1.1, decisões de 30/11/2026): consultar e exportar prévias é leitura (quem vê o projeto);
@@ -83,7 +83,7 @@ REGRAS: list[tuple[tuple[str, ...], str, str, str]] = [
     (("POST",), rf"/qualidade/avaliacoes/{N}/pareceres", DECISOR_QUALIDADE, "qualidade.emitir_parecer"),
     # --- configuração de integrações (Administrador)
     (("POST",), rf"/integracoes/{S}/testar", ADMIN, "integracao.testar"),
-    (("PUT", "DELETE"), rf"/integracoes/jira/projetos/{S}/vinculo-manual", ADMIN, "jira.vinculo_manual"),
+    (("PUT", "DELETE"), rf"/integracoes/origem externa/projetos/{S}/vinculo-manual", ADMIN, "origem externa.vinculo_manual"),
     (("POST",), r"/exemplos/carregar", ADMIN, "exemplos.carregar"),
     # --- Padrões e Regras: cadastro e proposta para Sênior, Gestor de Governança e Administrador;
     #     avaliação (aprovar, rejeitar, devolver) e validação técnica SÓ para quem tem a capacidade de aprovação
@@ -145,7 +145,7 @@ GRUPOS_DA_MATRIZ = (
     ("Qualidade: propor política do Quality Gate", ("qualidade.politica.propor",)),
     ("Qualidade: decidir política, registrar revisão humana e emitir parecer", ("qualidade.politica.decidir", "qualidade.revisar", "qualidade.emitir_parecer")),
     ("Excluir projeto", ("projeto.excluir",)),
-    ("Integrações: testar e vínculo manual", ("integracao.testar", "jira.vinculo_manual")),
+    ("Integrações: testar e vínculo manual", ("integracao.testar", "origem externa.vinculo_manual")),
     ("Auditoria e permissões: consultar", ("auditoria.consultar", "permissoes.consultar")),
     ("Gestão de Acessos: conceder, alterar, revogar e reativar", ("acesso.concessao", "acesso.alteracao_de_perfil", "acesso.alteracao_de_permissoes",
                                                                   "acesso.revogacao", "acesso.reativacao")),

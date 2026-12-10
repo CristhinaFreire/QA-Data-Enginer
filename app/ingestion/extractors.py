@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from ..analysis import odi_parser, sql_parser
+from ..analysis import etl_parser, sql_parser
 from .detectors import decodificar, subtipo_sql
 
 
@@ -31,7 +31,7 @@ def _sql(conteudo: bytes) -> ExtracaoResultado:
     meta = r.to_dict()
     meta["codificacao"] = enc
     meta["subtipo"] = subtipo_sql(meta)
-    objetos = [{**o, "plataforma": "oracle"} for o in meta.pop("objetos")]
+    objetos = [{**o, "plataforma": "DW"} for o in meta.pop("objetos")]
     meta["objetos"] = [{"tipo": o["tipo"], "nome": o["nome"]} for o in objetos]
     status = "parcial" if r.nao_reconhecidos or r.problemas_lexicos else "ok"
     n_ops = len(r.operacoes) + sum(len(o["detalhes"].get("operacoes", [])) for o in objetos)
@@ -41,18 +41,18 @@ def _sql(conteudo: bytes) -> ExtracaoResultado:
     return ExtracaoResultado(status, msg, texto, meta, objetos)
 
 
-def _odi(conteudo: bytes) -> ExtracaoResultado:
+def _etl(conteudo: bytes) -> ExtracaoResultado:
     texto, enc = decodificar(conteudo)
     try:
-        r = odi_parser.analisar_export(texto)
-    except odi_parser.OdiFormatoInvalido as e:
+        r = etl_parser.analisar_export(texto)
+    except etl_parser.OdiFormatoInvalido as e:
         return ExtracaoResultado("erro", str(e), texto[:2000], {"codificacao": enc})
     meta = r.to_dict()
-    objetos = [{**o, "plataforma": "odi", "esquema": "", "linha": None} for o in meta.pop("objetos")]
+    objetos = [{**o, "plataforma": "ETL", "esquema": "", "linha": None} for o in meta.pop("objetos")]
     meta["objetos"] = [{"tipo": o["tipo"], "nome": o["nome"]} for o in objetos]
     meta["codificacao"] = enc
     status = "parcial" if r.classes_desconhecidas else "ok"
-    msg = f"{r.total_objetos_xml} elemento(s) XML; {len(objetos)} objeto(s) ODI reconhecido(s)"
+    msg = f"{r.total_objetos_xml} elemento(s) XML; {len(objetos)} objeto(s) ETL reconhecido(s)"
     return ExtracaoResultado(status, msg, "", meta, objetos)
 
 
@@ -169,11 +169,11 @@ def _estrutura(dado) -> dict:
 
 def _xml(conteudo: bytes) -> ExtracaoResultado:
     texto, enc = decodificar(conteudo)
-    return ExtracaoResultado("ok", "XML preservado (não identificado como export ODI)", texto, {"codificacao": enc})
+    return ExtracaoResultado("ok", "XML preservado (não identificado como export ETL)", texto, {"codificacao": enc})
 
 
 EXTRATORES = {
-    "sql": _sql, "odi_xml": _odi, "markdown": _texto, "texto": _texto, "pdf": _pdf, "docx": _docx,
+    "sql": _sql, "etl_xml": _etl, "markdown": _texto, "texto": _texto, "pdf": _pdf, "docx": _docx,
     "xlsx": _xlsx, "csv": _csv, "json": _json, "yaml": _yaml, "xml": _xml,
 }
 

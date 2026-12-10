@@ -11,7 +11,7 @@ export async function render(view, _p, vivo) {
     const cat = await api(`/projetos/${p.id}/catalogo`);
     if (!vivo()) return;
     const total = cat.tabelas.length + cat.views.length + cat.indices.length + cat.programas.length + cat.sequencias.length;
-    if (!total) { c.innerHTML = vazio('Nenhum objeto Oracle', 'Envie scripts SQL/DDL ou PL/SQL para este projeto.', `<a class="btn" href="#/upload?projeto=${p.id}">Enviar artefatos</a>`); return; }
+    if (!total) { c.innerHTML = vazio('Nenhum objeto DW', 'Envie scripts SQL/DDL ou PL/SQL para este projeto.', `<a class="btn" href="#/upload?projeto=${p.id}">Enviar artefatos</a>`); return; }
     abas(c, [
       { id: 'tab', t: 'Tabelas', n: cat.tabelas.length, render: () => tabela([
         { t: 'Tabela', r: t => `<b>${esc(t.nome)}</b>${t.esquema ? `<div class="muted small">${esc(t.esquema)}</div>` : ''}` },

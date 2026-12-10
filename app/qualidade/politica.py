@@ -22,7 +22,7 @@ TIPOS_LIMITACAO = {
     "falha_de_agente": "agente da execução com erro ou ignorado",
     "falha_de_gatilho": "gatilho de verificação complementar com falha interna",
     "escopo_parcial": "execução sobre uma seleção de arquivos (não o projeto inteiro)",
-    "sem_artefato_tecnico": "escopo sem SQL/DDL nem XML do ODI",
+    "sem_artefato_tecnico": "escopo sem SQL/DDL nem XML do ETL",
     "ia_desligada": "critérios contextuais não avaliados (IA desligada)",
 }
 # Parâmetros iniciais propostos em 30/11/2026. Criticidade e bloqueio são distintos: nenhuma severidade bloqueia por si;

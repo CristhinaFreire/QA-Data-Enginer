@@ -196,18 +196,18 @@ def tecnologia_de(verificacao: dict, categoria: str) -> str:
     """Tecnologia DERIVADA do critério da regra (não é campo cadastrado)."""
     v = verificacao or {}
     if v.get("tipo") == "analise_contextual":
-        return {"oracle": "Oracle", "odi": "ODI", "documento": "Documentos"}.get(str(v.get("tecnologia") or "todas").lower(), "Oracle, ODI e documentos")
+        return {"DW": "DW", "ETL": "ETL", "documento": "Documentos"}.get(str(v.get("tecnologia") or "todas").lower(), "DW, ETL e documentos")
     alvos = [str(a) for a in (v.get("alvo") or [])]
     crit = str(v.get("criterio") or "")
-    if (alvos and all(a.startswith("ODI_") for a in alvos)) or crit.startswith("odi_") or v.get("tipo") == "descricao_odi_obrigatoria":
-        return "ODI"
+    if (alvos and all(a.startswith("ETL_") for a in alvos)) or crit.startswith("etl_") or v.get("tipo") == "descricao_etl_obrigatoria":
+        return "ETL"
     if crit in ("geral_caixa", "geral_copia", "temporario_ciclo", "sigla"):
-        return "Oracle e ODI"
-    if alvos and any(a.startswith("ODI_") for a in alvos):
-        return "Oracle e ODI"
-    if v.get("tipo") == "padrao_proibido" and {"sql", "odi"} <= set(v.get("escopo") or ["sql", "odi"]):
-        return "Oracle e ODI"
-    return "ODI" if categoria == "odi" else "Oracle"
+        return "DW e ETL"
+    if alvos and any(a.startswith("ETL_") for a in alvos):
+        return "DW e ETL"
+    if v.get("tipo") == "padrao_proibido" and {"sql", "ETL"} <= set(v.get("escopo") or ["sql", "ETL"]):
+        return "DW e ETL"
+    return "ETL" if categoria == "ETL" else "DW"
 
 
 def _criterio(verificacao: dict) -> dict:

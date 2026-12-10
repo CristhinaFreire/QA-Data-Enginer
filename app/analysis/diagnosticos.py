@@ -58,16 +58,16 @@ def montar_fontes(cat: Catalogo) -> list[FonteCodigo]:
         if a.tipo_detectado == "sql" and a.texto_extraido:
             tl = limpar(a.texto_extraido)
             fontes.append(FonteCodigo(a.nome_original, a.id, tl, dividir_comandos(tl)))
-    for tipo in ("ODI_PROCEDURE", "ODI_KM"):
-        for o in cat.odi.get(tipo, {}).values():
-            if tipo == "ODI_KM":
+    for tipo in ("ETL_PROCEDURE", "ETL_KM"):
+        for o in cat.ETL.get(tipo, {}).values():
+            if tipo == "ETL_KM":
                 continue  # código de KM é genérico (templates); não analisado como SQL
             for cmd in o["detalhes"].get("comandos", []):
                 if cmd.get("texto"):
                     tl = limpar(cmd["texto"])
                     fontes.append(FonteCodigo(f"{o['nome']} / {cmd.get('nome') or 'comando'}", o["artefato_id"], tl,
                                               dividir_comandos(tl), objeto=o["nome"]))
-    for o in cat.odi.get("ODI_VARIABLE", {}).values():
+    for o in cat.ETL.get("ETL_VARIABLE", {}).values():
         q = o["detalhes"].get("consulta_refresh")
         if q:
             tl = limpar(q)
@@ -134,7 +134,7 @@ def v_lexico(d: DadosAnalise):
             out.append(achado("DIAG-LEX-001", "Erro léxico: " + p.mensagem, "erro_comprovado", "critica",
                               objeto=f.rotulo, artefato_id=f.artefato_id, linha=p.linha,
                               evidencia=f"{f.rotulo}, linha {p.linha}: " + p.mensagem,
-                              justificativa="O analisador não encontrou o delimitador de fechamento até o fim do texto; o Oracle rejeitaria o comando.",
+                              justificativa="O analisador não encontrou o delimitador de fechamento até o fim do texto; o DW rejeitaria o comando.",
                               recomendacao="Fechar o literal/comentário ou remover o trecho incompleto."))
     return out, n
 
@@ -178,7 +178,7 @@ def v_insert(d: DadosAnalise):
                     out.append(achado("DIAG-SQL-002", f"INSERT em {alvo}: quantidade de colunas difere da de valores",
                                       "erro_comprovado", "critica", objeto=nome, artefato_id=f.artefato_id, linha=cmd.linha,
                                       evidencia=f"{len(det['colunas'])} coluna(s) declarada(s) × {det['qtd_valores']} expressão(ões) em {det['fonte']}. Trecho: {_trecho(cmd.original, 0)}",
-                                      justificativa="O Oracle exige correspondência posicional (ORA-00913 too many values / ORA-00947 not enough values).",
+                                      justificativa="O DW exige correspondência posicional (ORA-00913 too many values / ORA-00947 not enough values).",
                                       recomendacao="Alinhar a lista de colunas com a lista de expressões do VALUES/SELECT."))
             elif det["colunas"] is None and cols_ddl is not None and det["qtd_valores"] is not None:
                 n += 1
@@ -186,7 +186,7 @@ def v_insert(d: DadosAnalise):
                     out.append(achado("DIAG-SQL-002", f"INSERT sem lista de colunas em {alvo} não corresponde à DDL",
                                       "erro_comprovado", "alta", objeto=nome, artefato_id=f.artefato_id, linha=cmd.linha,
                                       evidencia=f"Tabela tem {len(cols_ddl)} coluna(s) na DDL do projeto; o comando fornece {det['qtd_valores']}.",
-                                      justificativa="Sem lista explícita o Oracle usa todas as colunas na ordem da tabela.",
+                                      justificativa="Sem lista explícita o DW usa todas as colunas na ordem da tabela.",
                                       recomendacao="Declarar a lista de colunas explicitamente no INSERT."))
             if det["colunas"] and cols_ddl is not None:
                 n += 1
@@ -239,7 +239,7 @@ def v_select_estrela_view(d: DadosAnalise):
             out.append(achado("DIAG-SQL-005", f"View {v['nome']} usa SELECT *", "recomendacao", "media",
                               objeto=v["nome"], artefato_id=v["artefato_id"], linha=v["linha"],
                               evidencia=f"Definida em {d.catalogo.local(v)} com SELECT * / alias.*",
-                              justificativa="Em Oracle a lista de colunas de uma view é fixada na criação; colunas novas na tabela base não aparecem e a view pode ficar inválida.",
+                              justificativa="Em DW a lista de colunas de uma view é fixada na criação; colunas novas na tabela base não aparecem e a view pode ficar inválida.",
                               recomendacao="Declarar explicitamente as colunas da view."))
     return out, n
 
@@ -279,7 +279,7 @@ def v_conversao_implicita(d: DadosAnalise):
                 out.append(achado("DIAG-SQL-007", f"Coluna textual {col} comparada a número", "recomendacao", "alta",
                                   objeto=_nome_objeto(f, m.start()) or f.rotulo, artefato_id=f.artefato_id,
                                   linha=_linha(f, m.start()), evidencia=_trecho(O, m.start(), 120),
-                                  justificativa=f"{col} é VARCHAR2/CHAR nas DDLs do projeto. O Oracle aplica TO_NUMBER na coluna: invalida o uso de índice e gera ORA-01722 se houver valor não numérico.",
+                                  justificativa=f"{col} é VARCHAR2/CHAR nas DDLs do projeto. O DW aplica TO_NUMBER na coluna: invalida o uso de índice e gera ORA-01722 se houver valor não numérico.",
                                   recomendacao=f"Comparar com literal texto ('{m.group(3)}') ou corrigir o tipo da coluna."))
     return out, n
 
@@ -316,7 +316,7 @@ def v_excecoes(d: DadosAnalise):
                 out.append(achado("DIAG-PLSQL-002", "WHEN OTHERS sem RAISE", "recomendacao", "media",
                                   objeto=nome, artefato_id=f.artefato_id, linha=_linha(f, m.start()),
                                   evidencia=_trecho(f.tl.original, m.start(), 160),
-                                  justificativa="O erro é tratado mas não propagado; o orquestrador (ODI/scheduler) não identifica a falha.",
+                                  justificativa="O erro é tratado mas não propagado; o orquestrador (ETL/scheduler) não identifica a falha.",
                                   recomendacao="Após registrar o erro, relançar com RAISE ou RAISE_APPLICATION_ERROR."))
     return out, n
 
@@ -448,7 +448,7 @@ def v_duplicados(d: DadosAnalise):
                           evidencia="Locais: " + "; ".join(dup["locais"]),
                           justificativa="Definições concorrentes tornam incerto qual versão está implantada.",
                           recomendacao="Manter uma única definição versionada por objeto."))
-    total = len(d.catalogo.todos_oracle())
+    total = len(d.catalogo.todos_dw())
     return out, total
 
 
@@ -476,9 +476,9 @@ def v_referencias(d: DadosAnalise):
     for p in cat.programas.values():
         for t in p["detalhes"].get("le_de", []):
             add(t, f"{p['tipo'].lower()} {p['nome']}", p["artefato_id"], p["linha"])
-    for m in cat.odi.get("ODI_MAPPING", {}).values():
+    for m in cat.ETL.get("ETL_MAPPING", {}).values():
         for t in m["detalhes"].get("fontes", []) + ([m["detalhes"]["alvo"]] if m["detalhes"].get("alvo") else []):
-            add(t, f"mapping ODI {m['nome']}", m["artefato_id"], None)
+            add(t, f"mapping ETL {m['nome']}", m["artefato_id"], None)
     for f in d.fontes:
         if not f.objeto:
             continue  # scripts já estão em cat.referencias/operacoes
@@ -488,89 +488,89 @@ def v_referencias(d: DadosAnalise):
             add(t, f"leitura em {f.rotulo}", f.artefato_id, None)
     out = []
     for nome, ls in sorted(locais.items()):
-        if cat.existe(nome) or cat.existe_em_odi(nome) or chave(nome) in cat.programas:
+        if cat.existe(nome) or cat.existe_em_etl(nome) or chave(nome) in cat.programas:
             continue
         exemplos = "; ".join(sorted({l[0] for l in ls})[:5])
         out.append(achado("DIAG-REF-001", f"Objeto {nome} referenciado sem definição disponível", "nao_verificado", "media",
                           objeto=nome, artefato_id=ls[0][1], linha=ls[0][2],
                           evidencia=f"{len(ls)} referência(s): {exemplos}",
-                          justificativa=("A DDL não está entre os artefatos e a consulta ao dicionário Oracle (MCP) está desabilitada; não é possível confirmar existência, colunas ou tipos."
+                          justificativa=("A DDL não está entre os artefatos e a consulta ao dicionário DW (MCP) está desabilitada; não é possível confirmar existência, colunas ou tipos."
                                          if not d.mcp_habilitado else "Objeto não encontrado nos artefatos; confirmar no dicionário de dados."),
                           recomendacao="Anexar a DDL do objeto ao projeto ou habilitar a consulta somente leitura ao dicionário."))
     return out, len(locais)
 
 
-def v_odi(d: DadosAnalise):
+def v_etl(d: DadosAnalise):
     out, n = [], 0
     cat = d.catalogo
-    for p in cat.odi.get("ODI_PACKAGE", {}).values():
+    for p in cat.ETL.get("ETL_PACKAGE", {}).values():
         passos = p["detalhes"].get("passos", [])
         if not passos:
             continue
         n += 1
         if not any(s.get("proximo_ko") for s in passos):
-            out.append(achado("DIAG-ODI-002", f"Package {p['nome']} sem fluxo de falha (KO)", "recomendacao", "media",
+            out.append(achado("DIAG-ETL-002", f"Package {p['nome']} sem fluxo de falha (KO)", "recomendacao", "media",
                               objeto=p["nome"], artefato_id=p["artefato_id"],
                               evidencia=f"{len(passos)} passo(s); nenhum possui próximo passo em caso de erro.",
                               justificativa="Falhas encerram o package sem notificação ou registro específico do processo.",
                               recomendacao="Adicionar passo de tratamento/notificação no caminho KO dos passos críticos."))
-    for v in cat.odi.get("ODI_VARIABLE", {}).values():
+    for v in cat.ETL.get("ETL_VARIABLE", {}).values():
         n += 1
         det = v["detalhes"]
         if not det.get("consulta_refresh") and not det.get("valor_padrao"):
-            out.append(achado("DIAG-ODI-003", f"Variável {v['nome']} sem consulta de refresh e sem valor padrão", "recomendacao", "baixa",
+            out.append(achado("DIAG-ETL-003", f"Variável {v['nome']} sem consulta de refresh e sem valor padrão", "recomendacao", "baixa",
                               objeto=v["nome"], artefato_id=v["artefato_id"], evidencia="Campos de refresh e DefV vazios no export.",
                               justificativa="Variável pode ser avaliada vazia em execução, alterando filtros de carga incremental.",
                               recomendacao="Definir consulta de refresh ou valor padrão, ou remover a variável se não utilizada."))
-    for pr in cat.odi.get("ODI_PROCEDURE", {}).values():
+    for pr in cat.ETL.get("ETL_PROCEDURE", {}).values():
         for c in pr["detalhes"].get("comandos", []):
             n += 1
             if c.get("ignora_erros"):
-                out.append(achado("DIAG-ODI-004", f"Procedure {pr['nome']}: comando '{c.get('nome')}' ignora erros", "recomendacao", "media",
+                out.append(achado("DIAG-ETL-004", f"Procedure {pr['nome']}: comando '{c.get('nome')}' ignora erros", "recomendacao", "media",
                                   objeto=pr["nome"], artefato_id=pr["artefato_id"], evidencia=_trecho(c.get("texto", ""), 0, 160),
                                   justificativa="Erros deste comando não interrompem a execução nem aparecem como falha no Operator.",
                                   recomendacao="Desmarcar 'Ignore Errors' ou justificar e registrar o motivo na documentação."))
-    for m in cat.odi.get("ODI_MAPPING", {}).values():
+    for m in cat.ETL.get("ETL_MAPPING", {}).values():
         n += 1
         if m["detalhes"].get("alvo_inferido"):
-            out.append(achado("DIAG-ODI-006", f"Mapping {m['nome']}: alvo inferido por heurística", "nao_verificado", "baixa",
+            out.append(achado("DIAG-ETL-006", f"Mapping {m['nome']}: alvo inferido por heurística", "nao_verificado", "baixa",
                               objeto=m["nome"], artefato_id=m["artefato_id"],
                               evidencia=f"Alvo assumido: {m['detalhes'].get('alvo')} (último datastore do mapping).",
                               justificativa="O export não marcou explicitamente o componente alvo.",
-                              recomendacao="Confirmar o datastore alvo no ODI Studio."))
-    for ds in cat.odi.get("ODI_DATASTORE", {}).values():
+                              recomendacao="Confirmar o datastore alvo no ETL Studio."))
+    for ds in cat.ETL.get("ETL_DATASTORE", {}).values():
         t = cat.tabelas.get(chave(ds["nome"])) or cat.tabelas.get(chave(ds["detalhes"].get("recurso", "")))
         if not t or not ds["detalhes"].get("colunas"):
             continue
         n += 1
-        odi_cols = {c["nome"].upper(): c for c in ds["detalhes"]["colunas"]}
-        so_odi = sorted(set(odi_cols) - set(t["colunas"]))
-        so_ddl = sorted(set(t["colunas"]) - set(odi_cols))
-        tipos = [f"{k} (ODI {odi_cols[k]['tipo']} × DDL {t['colunas'][k]['tipo']})" for k in odi_cols
-                 if k in t["colunas"] and odi_cols[k]["tipo"] and GRUPOS_TIPO.get(odi_cols[k]["tipo"].upper().split("(")[0]) != GRUPOS_TIPO.get(t["colunas"][k]["tipo_base"])]
-        if so_odi or so_ddl or tipos:
+        etl_cols = {c["nome"].upper(): c for c in ds["detalhes"]["colunas"]}
+        so_etl = sorted(set(etl_cols) - set(t["colunas"]))
+        so_ddl = sorted(set(t["colunas"]) - set(etl_cols))
+        tipos = [f"{k} (ETL {etl_cols[k]['tipo']} × DDL {t['colunas'][k]['tipo']})" for k in etl_cols
+                 if k in t["colunas"] and etl_cols[k]["tipo"] and GRUPOS_TIPO.get(etl_cols[k]["tipo"].upper().split("(")[0]) != GRUPOS_TIPO.get(t["colunas"][k]["tipo_base"])]
+        if so_etl or so_ddl or tipos:
             partes = []
-            if so_odi:
-                partes.append("só no modelo ODI: " + ", ".join(so_odi))
+            if so_etl:
+                partes.append("só no modelo ETL: " + ", ".join(so_etl))
             if so_ddl:
                 partes.append("só na DDL: " + ", ".join(so_ddl))
             if tipos:
                 partes.append("tipos divergentes: " + "; ".join(tipos))
-            out.append(achado("DIAG-ODI-005", f"Datastore ODI {ds['nome']} diverge da DDL Oracle", "recomendacao", "alta",
+            out.append(achado("DIAG-ETL-005", f"Datastore ETL {ds['nome']} diverge da DDL DW", "recomendacao", "alta",
                               objeto=ds["nome"], artefato_id=ds["artefato_id"], evidencia=" | ".join(partes) + f" (DDL em {cat.local(t)})",
-                              justificativa="Modelo ODI desatualizado em relação ao banco gera erros de mapeamento ou perda silenciosa de colunas.",
-                              recomendacao="Fazer reverse-engineering do datastore no ODI ou corrigir a DDL versionada."))
+                              justificativa="Modelo ETL desatualizado em relação ao banco gera erros de mapeamento ou perda silenciosa de colunas.",
+                              recomendacao="Fazer reverse-engineering do datastore no ETL ou corrigir a DDL versionada."))
     return out, n
 
 
 def v_documentacao(d: DadosAnalise):
     """Documento × objetos entregues. Só compara um objeto citado quando o tipo de artefato que o
-    definiria foi enviado (ex.: tabela só é comparada se há SQL/DDL; mapping só se há XML ODI).
+    definiria foi enviado (ex.: tabela só é comparada se há SQL/DDL; mapping só se há XML ETL).
     Sem esse artefato, a pendência é tratada pela análise documental (verificações dependentes)."""
     from .documental import REQUISITO_POR_TIPO
     cat = d.catalogo
-    tem = {"sql": bool(cat.todos_oracle()), "odi": bool(cat.todos_odi())}
-    conhecidos = {chave(o["nome"]) for o in cat.todos_oracle() + cat.todos_odi()}
+    tem = {"sql": bool(cat.todos_dw()), "ETL": bool(cat.todos_etl())}
+    conhecidos = {chave(o["nome"]) for o in cat.todos_dw() + cat.todos_etl()}
     colunas = {c for t in cat.tabelas.values() for c in t["colunas"]}
     out, n = [], 0
     for doc in d.documentos:
@@ -632,7 +632,7 @@ def v_dados(d: DadosAnalise):
         out.append(achado("DIAG-DADOS-900", "Verificações sobre dados do banco não executadas", "nao_verificado", "info",
                           objeto="(projeto)",
                           evidencia="Duplicidades, órfãos de FK e reconciliação origem × destino exigem consulta aos dados.",
-                          justificativa="Integração MCP Oracle desabilitada nesta etapa (somente leitura, sob autorização).",
+                          justificativa="Integração MCP DW desabilitada nesta etapa (somente leitura, sob autorização).",
                           recomendacao="Habilitar a consulta somente leitura quando autorizado ou anexar extrações de amostra (CSV)."))
     return out, n
 
@@ -647,23 +647,23 @@ class Verificacao:
 
 
 VERIFICACOES: list[Verificacao] = [
-    Verificacao("DIAG-LEX-001", "Integridade léxica (strings, comentários, identificadores)", "sql", v_lexico, "SQL/PL-SQL ou procedures ODI"),
-    Verificacao("DIAG-SQL-001", "Balanceamento de parênteses", "sql", v_parenteses, "SQL/PL-SQL ou procedures ODI"),
+    Verificacao("DIAG-LEX-001", "Integridade léxica (strings, comentários, identificadores)", "sql", v_lexico, "SQL/PL-SQL ou procedures ETL"),
+    Verificacao("DIAG-SQL-001", "Balanceamento de parênteses", "sql", v_parenteses, "SQL/PL-SQL ou procedures ETL"),
     Verificacao("DIAG-SQL-002/003", "Consistência de INSERT (colunas × valores × DDL)", "sql", v_insert, "SQL de carga + DDL da tabela"),
-    Verificacao("DIAG-SQL-004", "UPDATE/DELETE sem WHERE", "sql", v_dml_sem_where, "SQL/PL-SQL ou procedures ODI"),
+    Verificacao("DIAG-SQL-004", "UPDATE/DELETE sem WHERE", "sql", v_dml_sem_where, "SQL/PL-SQL ou procedures ETL"),
     Verificacao("DIAG-SQL-005", "SELECT * em views", "sql", v_select_estrela_view, "DDL de views ou SQL de carga"),
     Verificacao("DIAG-SQL-006/007", "Conversões implícitas arriscadas", "sql", v_conversao_implicita, "SQL/PL-SQL (+ DDL para tipos)"),
     Verificacao("DIAG-SQL-008", "NOT IN com subconsulta", "sql", v_not_in, "SQL/PL-SQL"),
-    Verificacao("DIAG-PLSQL-001/002", "Tratamento de exceções", "oracle", v_excecoes, "PL/SQL ou procedures ODI"),
-    Verificacao("DIAG-PLSQL-003", "COMMIT dentro de LOOP", "oracle", v_commit_loop, "PL/SQL"),
-    Verificacao("DIAG-PLSQL-004", "SQL dinâmico por concatenação", "oracle", v_sql_dinamico, "PL/SQL"),
-    Verificacao("DIAG-MOD-001", "Tabelas com chave primária", "modelagem", v_pk, "DDL (SQL) ou consulta Oracle"),
-    Verificacao("DIAG-MOD-002..006", "Integridade de constraints e índices", "modelagem", v_integridade, "DDL (SQL) ou consulta Oracle"),
+    Verificacao("DIAG-PLSQL-001/002", "Tratamento de exceções", "DW", v_excecoes, "PL/SQL ou procedures ETL"),
+    Verificacao("DIAG-PLSQL-003", "COMMIT dentro de LOOP", "DW", v_commit_loop, "PL/SQL"),
+    Verificacao("DIAG-PLSQL-004", "SQL dinâmico por concatenação", "DW", v_sql_dinamico, "PL/SQL"),
+    Verificacao("DIAG-MOD-001", "Tabelas com chave primária", "modelagem", v_pk, "DDL (SQL) ou consulta DW"),
+    Verificacao("DIAG-MOD-002..006", "Integridade de constraints e índices", "modelagem", v_integridade, "DDL (SQL) ou consulta DW"),
     Verificacao("DIAG-MOD-007", "Definições duplicadas", "modelagem", v_duplicados, "SQL/DDL"),
-    Verificacao("DIAG-REF-001", "Referências a objetos sem definição", "oracle", v_referencias, "SQL/PL-SQL ou XML ODI"),
-    Verificacao("DIAG-ODI", "Estrutura ODI (packages, variáveis, procedures, datastores)", "odi", v_odi, "XML ODI"),
-    Verificacao("DIAG-DOC-001", "Documentação × objetos", "documentacao", v_documentacao, "Documento + SQL/DDL ou XML ODI"),
-    Verificacao("DIAG-DADOS", "Dados fornecidos e verificações de dados", "qualidade", v_dados, "Amostra CSV ou consulta Oracle (MCP)"),
+    Verificacao("DIAG-REF-001", "Referências a objetos sem definição", "DW", v_referencias, "SQL/PL-SQL ou XML ETL"),
+    Verificacao("DIAG-ETL", "Estrutura ETL (packages, variáveis, procedures, datastores)", "ETL", v_etl, "XML ETL"),
+    Verificacao("DIAG-DOC-001", "Documentação × objetos", "documentacao", v_documentacao, "Documento + SQL/DDL ou XML ETL"),
+    Verificacao("DIAG-DADOS", "Dados fornecidos e verificações de dados", "qualidade", v_dados, "Amostra CSV ou consulta DW (MCP)"),
 ]
 
 
