@@ -1,0 +1,1006 @@
+# Catálogo de regras PROPOSTAS – Engenharia de Dados | QA Local (versão 3)
+#
+# ATENÇÃO: nenhuma regra deste arquivo é padrão oficial da QA Local. Todas entram como "proposta";
+# o status do arquivo é ignorado. Aprovação só em Gestão de Padrões, por pessoa, com justificativa.
+#
+# - regras sem `fonte` (17 primeiras): catálogo inicial da plataforma, mantido como estava.
+# - regras com verificacao.fonte = PNOM-0.1: Padrão de Nomenclatura · ODI e Oracle, proposta v0.1 (14/11/2026).
+#   Entram INATIVAS (ativa: false): sem ativação automática. Para exercitar sem ativar, use a simulação
+#   do modo diagnóstico ("simular_propostas"), rotulada como simulação e fora de qualquer nota.
+# - revisoes: diferenças entre regras existentes e o documento. Viram "revisão proposta" pendente;
+#   a regra atual continua valendo até uma pessoa aceitar ou rejeitar.
+# - vinculos: regras existentes relacionadas a uma seção do documento, sem alteração.
+# A sincronização (app/rules/service.sincronizar_catalogo) é idempotente e nunca aprova nada.
+versao_catalogo: 3
+fontes:
+  PNOM-0.1:
+    documento: Padrão de Nomenclatura · ODI e Oracle — Proposta de padrão de nomes para objetos novos
+    versao: 0.1 · 14/11/2026
+    autoria: Equipe Engenharia de Dados — Local
+    arquivo: Padrao_Nomenclatura_Proposta.docx
+    sha256: 4C5DFE5C05269DF51908F662C23BC8B3E7DE80BC4AEAE09F91EF86BFB71DF448
+motivo_revisao: Diferença em relação ao catálogo da versão (Padrão de Nomenclatura v0.1); revisão pendente de decisão humana
+regras:
+- codigo: ORA-NOM-001
+  titulo: Prefixo de camada no nome das tabelas
+  categoria: oracle
+  severidade: media
+  descricao: Tabelas devem indicar a camada de dados por prefixo (ODS_, STG_, DIM_, FAT_, AGG_, AUX_, TMP_, LOG_).
+  justificativa: Facilita a leitura da linhagem, a aplicação de políticas por camada e a navegação no catálogo.
+  exemplo_conforme: CREATE TABLE FAT_MATRICULA (...)
+  exemplo_nao_conforme: CREATE TABLE MATRICULAS_2026 (...)
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - TABLE
+    padrao: ^(ODS|STG|DIM|FAT|AGG|AUX|TMP|LOG)_[A-Z0-9_]+$
+- codigo: ORA-NOM-002
+  titulo: Prefixo VW_ para views
+  categoria: oracle
+  severidade: baixa
+  descricao: Views devem iniciar com VW_ (ou MV_ para materializadas).
+  justificativa: Diferencia objetos lógicos de tabelas físicas em consultas e ferramentas de BI.
+  exemplo_conforme: CREATE VIEW VW_MATRICULA_CURSO AS ...
+  exemplo_nao_conforme: CREATE VIEW MATRICULA_CURSO AS ...
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - VIEW
+    - MATERIALIZED VIEW
+    padrao: ^(VW|MV)_[A-Z0-9_]+$
+- codigo: ORA-NOM-003
+  titulo: Prefixo de índices
+  categoria: oracle
+  severidade: baixa
+  descricao: Índices devem iniciar com IDX_ (B-tree), BIX_ (bitmap) ou UK_ (únicos).
+  justificativa: Permite identificar o tipo e a finalidade do índice pelo nome.
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - INDEX
+    padrao: ^(IDX|BIX|UK)_[A-Z0-9_]+$
+- codigo: ORA-NOM-004
+  titulo: Prefixo de constraints nomeadas
+  categoria: modelagem
+  severidade: baixa
+  descricao: Constraints devem ser nomeadas com PK_, FK_, UK_ ou CK_.
+  justificativa: Mensagens de erro (ORA-00001, ORA-02291) ficam autoexplicativas e o versionamento de DDL fica estável.
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - CONSTRAINT
+    padrao: ^(PK|FK|UK|CK)_[A-Z0-9_]+$
+- codigo: ORA-NOM-005
+  titulo: Prefixo de programas PL/SQL
+  categoria: oracle
+  severidade: baixa
+  descricao: Procedures com PRC_, funções com FNC_ e packages com PKG_.
+  justificativa: Padroniza a identificação de rotinas de carga chamadas pelo ODI.
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - PROCEDURE
+    - FUNCTION
+    - PACKAGE
+    - PACKAGE BODY
+    padrao: ^(PRC|FNC|PKG)_[A-Z0-9_]+$
+- codigo: ODI-NOM-001
+  titulo: Prefixo MAP_ para mappings ODI
+  categoria: odi
+  severidade: baixa
+  descricao: Mappings (12c) e interfaces (11g) devem iniciar com MAP_ seguido do alvo.
+  justificativa: Relaciona o mapping à tabela carregada e facilita a busca no Operator.
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - ODI_MAPPING
+    - ODI_INTERFACE
+    padrao: ^MAP_[A-Z0-9_]+$
+- codigo: ODI-NOM-002
+  titulo: Prefixo PKG_ para packages ODI
+  categoria: odi
+  severidade: baixa
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - ODI_PACKAGE
+    padrao: ^PKG_[A-Z0-9_]+$
+- codigo: ODI-NOM-003
+  titulo: Prefixo VAR_ para variáveis ODI
+  categoria: odi
+  severidade: baixa
+  verificacao:
+    tipo: nomenclatura
+    alvo:
+    - ODI_VARIABLE
+    padrao: ^VAR_[A-Z0-9_]+$
+- codigo: ODI-DOC-001
+  titulo: Descrição obrigatória em mappings e packages ODI
+  categoria: documentacao
+  severidade: media
+  descricao: Mappings e packages devem ter o campo descrição preenchido no ODI Studio.
+  justificativa: A descrição é a única documentação embarcada no repositório ODI e aparece no Operator.
+  verificacao:
+    tipo: descricao_odi_obrigatoria
+    alvo:
+    - ODI_MAPPING
+    - ODI_PACKAGE
+- codigo: MOD-AUD-001
+  titulo: Coluna técnica DT_CARGA em tabelas de ODS, dimensão e fato
+  categoria: modelagem
+  severidade: media
+  descricao: Tabelas ODS_, DIM_ e FAT_ devem ter DT_CARGA do tipo DATE.
+  justificativa: Permite auditoria de carga, reprocessamento seletivo e reconciliação.
+  verificacao:
+    tipo: colunas_obrigatorias
+    filtro: ^(ODS|DIM|FAT)_
+    colunas:
+    - ^DT_CARGA$
+    tipos_coluna:
+      ^DT_CARGA$: DATE
+- codigo: MOD-TIP-001
+  titulo: Tipos de dados obsoletos proibidos
+  categoria: modelagem
+  severidade: alta
+  descricao: Não usar LONG nem LONG RAW.
+  justificativa: Tipos depreciados pela Oracle; impedem várias operações (CTAS, particionamento, funções de texto). Usar CLOB/BLOB.
+  verificacao:
+    tipo: tipo_dado_proibido
+    tipos:
+    - LONG
+    - LONG RAW
+- codigo: MOD-PK-001
+  titulo: Toda tabela persistente deve ter chave primária
+  categoria: modelagem
+  severidade: media
+  justificativa: Garante unicidade e permite integridade referencial.
+  verificacao:
+    tipo: builtin
+    verificacao: DIAG-MOD-001
+- codigo: SQL-001
+  titulo: Proibir SELECT * em código de carga e views
+  categoria: sql
+  severidade: media
+  justificativa: Acopla o código à ordem física das colunas e quebra silenciosamente com mudanças na origem.
+  exemplo_nao_conforme: INSERT INTO FAT_X SELECT * FROM ODS_X
+  verificacao:
+    tipo: padrao_proibido
+    padrao: \bSELECT\s+(DISTINCT\s+)?(\w+\.)?\*
+    escopo:
+    - sql
+    - odi
+- codigo: SQL-002
+  titulo: Proibir exceção silenciada (WHEN OTHERS THEN NULL)
+  categoria: qualidade
+  severidade: alta
+  justificativa: Erros de carga são descartados sem registro e a execução termina como sucesso.
+  verificacao:
+    tipo: builtin
+    verificacao: DIAG-PLSQL-001
+- codigo: ORA-ERR-001
+  titulo: Procedures e packages devem tratar exceções
+  categoria: oracle
+  severidade: media
+  descricao: Rotinas de carga devem ter bloco EXCEPTION com registro do erro.
+  verificacao:
+    tipo: padrao_obrigatorio
+    alvo:
+    - PROCEDURE
+    - PACKAGE BODY
+    padrao: \bEXCEPTION\b
+- codigo: QUA-001
+  titulo: Evitar COMMIT dentro de LOOP
+  categoria: qualidade
+  severidade: media
+  verificacao:
+    tipo: builtin
+    verificacao: DIAG-PLSQL-003
+- codigo: DOC-001
+  titulo: Comentário obrigatório em tabelas e colunas de dimensões e fatos
+  categoria: documentacao
+  severidade: media
+  descricao: Toda tabela DIM_/FAT_ e suas colunas devem ter COMMENT ON.
+  justificativa: Alimenta dicionário de dados, catálogo (Purview) e documentação automática.
+  verificacao:
+    tipo: comentario_obrigatorio
+    nivel: ambos
+    filtro: ^(DIM|FAT)_
+- codigo: NOM-GER-001
+  titulo: Maiúsculas, separação por _, sem acento e sem espaço
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Letras maiúsculas, palavras separadas por _. Sem acento e sem espaço (exceção: colunas das views do DDA_SSBI).'
+  justificativa: 'Critério implementado: identificador técnico com espaço, acento ou minúscula diverge; caractere especial não tratado fica indeterminado.
+    Não se aplica às colunas das views do DDA_SSBI nem a variáveis/parâmetros PL/SQL (seções 7 e 8). Identificador Oracle sem aspas é avaliado
+    como o Oracle o armazena (maiúsculas). Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos
+    schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável
+    (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 2. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-10 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: FAT_GESAD_ABASTECIMENTO, DIM_SITUACAO_ALUNO'
+  exemplo_nao_conforme: 'Documento: Fat_Gesad, fatGesad, DIM_SITUAÇÃO, LP_ CAMPANHA'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: geral_caixa
+    fonte:
+      id: PNOM-0.1
+      secao: '2'
+    pendencias:
+    - PEND-10
+- codigo: NOM-GER-002
+  titulo: Sem cópia, backup, teste, data ou nome de pessoa
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: Sem cópia, backup, teste, data ou nome de pessoa.
+  justificativa: 'Critério implementado: diverge quando o nome tem evidência explícita: prefixo ''Cópia de'', termo BKP, OLD ou TESTE entre separadores,
+    data AAAAMMDD válida no fim do nome (forma do exemplo _20261029) ou declaração de uso pessoal. DT, DATA, números de nível e códigos não são
+    tratados como data de cópia. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas
+    DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa
+    ser renomeado). Schema fora dos quatro: inaplicável. Limitações: nomes de pessoa só por declaração (uso_pessoal); não há lista de nomes nem
+    formato completo de datas proibidas.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 2. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-17 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: ''
+  exemplo_nao_conforme: 'Documento: Cópia de ..., _BKP, _OLD, _TESTE, _20261029, LETICIA_TURMAS'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: geral_copia
+    fonte:
+      id: PNOM-0.1
+      secao: '2'
+    pendencias:
+    - PEND-17
+- codigo: NOM-GER-003
+  titulo: Objeto temporário de desenvolvimento apagado ao final
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: Objeto temporário de desenvolvimento é apagado ao final.
+  justificativa: 'Critério implementado: verificação de ciclo de vida: diverge só com evidência declarada de que o desenvolvimento terminou e
+    o objeto continua no inventário; sem essa evidência, indeterminado. A plataforma nunca exclui objetos; staging de carga não é tratada como
+    temporário de desenvolvimento. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas
+    DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa
+    ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 2. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-17 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: ''
+  exemplo_nao_conforme: 'Documento: TB1, TESTE_EDUC'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: temporario_ciclo
+    fonte:
+      id: PNOM-0.1
+      secao: '2'
+    pendencias:
+    - PEND-17
+- codigo: NOM-SIG-001
+  titulo: Sigla curta e única de dimensão e de fato
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: 'Toda dimensão e toda fato tem uma sigla curta e única: dimensão D<ABREVIAÇÃO>, fato F<ABREVIAÇÃO>. Ela é usada na chave estrangeira,
+    na PK, nos índices, nas FKs e na sequence. Antes de criar uma sigla nova, confira se ela já existe.'
+  justificativa: 'Critério implementado: sigla declarada da dimensão/fato no formato D/F + abreviação; colisão com o cadastro declarado diverge;
+    unicidade só é certificada com cadastro marcado como completo. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data
+    de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto
+    existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável. Limitações: sem comprimento máximo, algoritmo de
+    abreviação ou domínio de unicidade definidos.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 3. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-16 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: DCR, DUORG, DEMP, DCTA, DPRO (dimensões); FRH, FRAZ, FFIN (fatos)'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: sigla
+    fonte:
+      id: PNOM-0.1
+      secao: '3'
+    pendencias:
+    - PEND-16
+- codigo: ORA-NOM-012
+  titulo: Não criar ODS nova com sufixo _S (provisório)
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'O que significa o sufixo _S nas tabelas ODS (ex.: ODS_FCFO_S)? [...] Até a confirmação, não criar tabelas novas com _S.'
+  justificativa: 'Critério implementado: tabela ODS nova terminada em _S diverge da restrição provisória. Não se aplica a objetos existentes nem
+    a _S fora de ODS. O significado de _S não é presumido. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte
+    declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente:
+    inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 10. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-01 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: ''
+  exemplo_nao_conforme: 'Documento: ODS_FCFO_S'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: ods_sufixo_s
+    fonte:
+      id: PNOM-0.1
+      secao: '10'
+    pendencias:
+    - PEND-01
+- codigo: ORA-NOM-014
+  titulo: 'ODS delta da carga (MINUS): ODS_<TABELA>_M'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'ODS · delta da carga (MINUS): ODS_<TABELA>_M: mesmas colunas da ODS, sem as de vigência; carregada pelo mapping MAP_ODS_<TABELA>_MINUS.'
+  justificativa: 'Critério implementado: tabela declarada como ods_delta: (1) nome ODS_<TABELA>_M; (2) colunas iguais às da ODS base menos as
+    colunas de vigência declaradas; (3) mapping de carga MAP_ODS_<TABELA>_MINUS. Cada condição é avaliada com a evidência disponível; ODS base,
+    export ODI ou colunas de vigência ausentes deixam a condição indeterminada. Tipos, ordem e constraints não são comparados. Pré-condição: objeto
+    novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI.
+    Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 4. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-14 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: ODS_CLIENTES_M, MAP_ODS_<TABELA>_MINUS'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: ods_delta
+    fonte:
+      id: PNOM-0.1
+      secao: '4'
+    pendencias:
+    - PEND-14
+- codigo: MOD-COL-001
+  titulo: 'Colunas pela função: COD_, DESC_, NOME_, DT_, VALOR_, QTD_, NUM_, FLAG_, IDC_, NK_'
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: Chave natural NK_<NOME>; código COD_<NOME>; descrição DESC_<NOME>; nome NOME_<NOME>; data DT_<NOME>; valor VALOR_<NOME>; quantidade
+    QTD_<NOME>; número NUM_<NOME>; flag (S/N) FLAG_<NOME>; indicador IDC_<NOME>.
+  justificativa: 'Critério implementado: a função semântica vem da declaração (colunas.<TABELA>.<COLUNA>), nunca do próprio nome; coluna sem função
+    declarada fica indeterminada. As variantes contrastadas na coluna Base (CODIGO_, DESCRICAO_, NM_, DATA_, VL_, QT_, NR_, FL_, IND_) não satisfazem
+    o padrão. Colunas de ODS: indeterminado (PEND-13). Não exige que as tabelas tenham todas as categorias nem testa conteúdo S/N. Pré-condição:
+    objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou
+    no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro:
+    inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 5. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-13 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: NK_PLACA, COD_MUNICIPIO, DESC_CURSO, NOME_ALUNO, DT_EMISSAO, VALOR_PAGO, QTD_ITENS, NUM_CONTRATO, FLAG_ATIVO,
+    IDC_INDUSTRIA'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: coluna_funcao
+    fonte:
+      id: PNOM-0.1
+      secao: '5'
+    pendencias:
+    - PEND-13
+- codigo: MOD-COL-002
+  titulo: 'Colunas de controle: DT_CARGA, DT_INI_VIG, DT_FIM_VIG, FLAG_ATUAL'
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: 'Colunas de controle: DT_CARGA (data/hora da carga); DT_INI_VIG, DT_FIM_VIG (vigência em dimensão com histórico); FLAG_ATUAL (versão
+    atual em dimensão com histórico).'
+  justificativa: 'Critério implementado: coluna com função de controle declarada deve ter o nome documentado. Não exige existência, tipo nem valores
+    (obrigatoriedade pendente). Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas
+    DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa
+    ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 5. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-15 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: DT_CARGA, DT_INI_VIG, DT_FIM_VIG, FLAG_ATUAL'
+  exemplo_nao_conforme: 'Documento (contraste da Base): DATA_CARGA, FL_ATUAL'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: coluna_controle
+    fonte:
+      id: PNOM-0.1
+      secao: '5'
+    pendencias:
+    - PEND-15
+- codigo: MOD-KEY-001
+  titulo: 'Chave da dimensão: ID'
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: 'Chave da dimensão: ID.'
+  justificativa: 'Critério implementado: tabela declarada como dimensão: a PK do DDL (ou coluna declarada chave_dimensao) deve ser ID; sem PK
+    nem declaração, indeterminado. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas
+    DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa
+    ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 5. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: ID'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: chave_dimensao
+    fonte:
+      id: PNOM-0.1
+      secao: '5'
+- codigo: MOD-KEY-002
+  titulo: 'Chaves na fato: D<SIGLA>_ID e DT_ID'
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: 'Chave estrangeira na fato: D<SIGLA>_ID. Chave de data na fato: DT_ID; se houver mais de uma, DDT_<NOME>_ID.'
+  justificativa: 'Critério implementado: em fato declarada: coluna com FK no DDL (ou declarada chave_estrangeira) deve ter a forma D..._ID; igual
+    a <sigla declarada da dimensão>_ID, como nos exemplos, fica conforme com ressalva; duplicar o D da sigla fica indeterminado (PEND-03). Chave
+    de data declarada: única deve ser DT_ID; várias, DT_ID ou DDT_<NOME>_ID, com a composição pendente (PEND-15). Pré-condição: objeto novo (declaração
+    de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência:
+    aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 5. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-03, PEND-15 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: DCR_ID, DUORG_ID, DEMP_ID, DT_ID, DDT_SC_LIB_ID'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: chave_fato
+    fonte:
+      id: PNOM-0.1
+      secao: '5'
+    pendencias:
+    - PEND-03
+    - PEND-15
+- codigo: ORA-NOM-006
+  titulo: 'Foreign key: F<SIGLA FATO>_<SIGLA DIM>_FK'
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: 'Foreign key: F<SIGLA FATO>_<SIGLA DIM>_FK.'
+  justificativa: 'Critério implementado: só o sufixo _FK é verificado como critério independente; a composição completa fica indeterminada até
+    a decisão sobre o F duplicado e a variante _ID (PEND-04, PEND-05). Pré-condição: objeto novo (declaração de escopo ou data de criação ODI
+    ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada.
+    Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 6. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-04, PEND-05 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: FFIN_DCR_FK, FRAZ_DCLIPF_ID_FK'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: fk_nome
+    fonte:
+      id: PNOM-0.1
+      secao: '6'
+    pendencias:
+    - PEND-04
+    - PEND-05
+- codigo: ORA-NOM-007
+  titulo: Toda constraint recebe nome (nunca SYS_C...)
+  categoria: modelagem
+  severidade: baixa
+  ativa: false
+  descricao: Toda constraint recebe nome. Nenhuma fica com o nome gerado pelo Oracle (SYS_C...).
+  justificativa: 'Critério implementado: PK, FK, UK ou CHECK sem nome no DDL diverge (o Oracle geraria SYS_C...); nome começando com SYS_C no
+    DDL/inventário diverge. Documento sem DDL não é evidência de falta de nome. Pré-condição: objeto novo (declaração de escopo ou data de criação
+    ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada.
+    Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 6. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: ''
+  exemplo_nao_conforme: 'Documento: SYS_C...'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: constraint_explicita
+    fonte:
+      id: PNOM-0.1
+      secao: '6'
+- codigo: ORA-NOM-008
+  titulo: 'Sequences: DW_<SIGLA>_SEQ (dimensão) e ODS_<TABELA>_SEQ (ODS)'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Sequence de dimensão: DW_<SIGLA>_SEQ. Sequence de ODS: ODS_<TABELA>_SEQ.'
+  justificativa: 'Critério implementado: a tabela da sequence vem da declaração; dimensão com sigla declarada exige DW_<SIGLA>_SEQ, ODS exige
+    <TABELA>_SEQ. Sequence de fato ou de outra tabela: inaplicável (o documento não define). Pré-condição: objeto novo (declaração de escopo ou
+    data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade
+    indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 6. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: DW_DPREDIOS_SEQ, ODS_SFREQUENCIA_SEQ'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: sequence_nome
+    fonte:
+      id: PNOM-0.1
+      secao: '6'
+- codigo: ORA-NOM-013
+  titulo: 'Views de consumo do DDA_SSBI: SSBI_<DIM ou FAT>_<NOME>_VW'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'View de consumo (DDA_SSBI): SSBI_<DIM ou FAT>_<NOME>_VW. O nome das views novas não leva CLEANED.'
+  justificativa: 'Critério implementado: view do DDA_SSBI (schema do DDL ou declarado) deve seguir SSBI_<DIM ou FAT>_<NOME>_VW, sem CLEANED. Views
+    de consumo que não são DIM nem FAT ficam indeterminadas; *_CLEANED_VW existentes são preservadas. Pré-condição: objeto novo (declaração de
+    escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência:
+    aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: SSBI_DIM_UNIDADES_ORG_VW'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: view_ssbi_nome
+    fonte:
+      id: PNOM-0.1
+      secao: '7'
+- codigo: ORA-NOM-009
+  titulo: 'Procedures Oracle: <NOME>_PRC'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Procedure: <NOME>_PRC.'
+  justificativa: 'Critério implementado: PROCEDURE do Oracle deve terminar em _PRC; procedures ODI seguem ODI-NOM-004. Pré-condição: objeto novo
+    (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem
+    essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: BI_POPULA_FATO_PRC'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: programa_oracle
+    tipos:
+    - PROCEDURE
+    fonte:
+      id: PNOM-0.1
+      secao: '7'
+- codigo: ORA-NOM-010
+  titulo: 'Functions Oracle: <NOME>_FNC'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Function: <NOME>_FNC.'
+  justificativa: 'Critério implementado: FUNCTION do Oracle deve terminar em _FNC. Pré-condição: objeto novo (declaração de escopo ou data de
+    criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada.
+    Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: GET_NOTA_FNC'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: programa_oracle
+    tipos:
+    - FUNCTION
+    fonte:
+      id: PNOM-0.1
+      secao: '7'
+- codigo: ORA-NOM-011
+  titulo: 'Triggers Oracle: <NOME>_TRG'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Trigger: <NOME>_TRG.'
+  justificativa: 'Critério implementado: TRIGGER do Oracle deve terminar em _TRG. O documento não traz exemplo concreto. Pré-condição: objeto
+    novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI.
+    Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: ''
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: programa_oracle
+    tipos:
+    - TRIGGER
+    fonte:
+      id: PNOM-0.1
+      secao: '7'
+- codigo: ORA-NOM-015
+  titulo: 'Variáveis e parâmetros PL/SQL: v_<NOME> e p_<NOME>'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Variável PL/SQL: v_<NOME>. Parâmetro PL/SQL: p_<NOME>.'
+  justificativa: 'Critério implementado: prefixo v_ (variável) ou p_ (parâmetro) é verificado; identificador todo em minúsculas, como v_msg e
+    p_tab, fica conforme; outra caixa fica indeterminada até a definição (PEND-10). Não se aplica a regra geral de maiúsculas. Pré-condição: objeto
+    novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI.
+    Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-10 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: v_msg, p_tab'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: plsql_identificador
+    fonte:
+      id: PNOM-0.1
+      secao: '7'
+    pendencias:
+    - PEND-10
+- codigo: SSBI-COL-001
+  titulo: 'Colunas das views do DDA_SSBI: nome de negócio, chaves técnicas preservadas'
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: 'Chaves e colunas técnicas ficam com o nome da tabela. Na view de dimensão, a chave é ID. Atributos e medidas: palavras com inicial
+    maiúscula, com acento, separadas por espaço. Atributo de uma hierarquia corporativa leva a sigla da dimensão na frente. Nenhuma coluna técnica
+    fica sem tradução.'
+  justificativa: 'Critério implementado: aliases extraídos do SQL da view preservando aspas, espaços e acentos. Categoria declarada (chave, tecnica,
+    atributo, medida, hierarquia) decide a regra; nome técnico sem categoria fica indeterminado. Nome de negócio: espaço como separador, inicial
+    maiúscula por palavra (siglas e as partículas de/do dos exemplos preservadas; outra partícula em minúscula fica indeterminada). Conflitos
+    de tradução e de chave dimensional ficam indeterminados (PEND-08, PEND-12). Pré-condição: objeto novo (declaração de escopo ou data de criação
+    ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada.
+    Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 8. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-08, PEND-11, PEND-12, PEND-10 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: ID, DCR_ID, DEMP_ID, DT_ID; Data de Lançamento, Valor Crédito, Situação Empresa; UO Nível 1, CR Cód. Estruturado
+    Nível 2'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: ssbi_colunas
+    fonte:
+      id: PNOM-0.1
+      secao: '8'
+    pendencias:
+    - PEND-08
+    - PEND-11
+    - PEND-12
+    - PEND-10
+- codigo: SSBI-VOC-001
+  titulo: Vocabulário das colunas do DDA_SSBI
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: Usar Cód. (não Código como prefixo, Cod., Cod); Número (não Núm., Num., Nº); Quantidade (não Qtd., Qtd, Qtde); Descrição (não Descricao,
+    Desc.); Data (não Dt.); Valor (não Vlr.).
+  justificativa: 'Critério implementado: comparação por palavra inteira no nome exposto. ''Código'' só diverge como primeira palavra; depois de
+    uma sigla (como CR Código 1) fica indeterminado (PEND-09). Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de
+    corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente:
+    inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 8. SHA-256
+    4C5DFE5C…DF448. Pendências relacionadas: PEND-09 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+  exemplo_conforme: 'Documento: Cód. Município, Cód. CNAE, Número Empregados, Quantidade Alunos, Descrição do Serviço, Data de Abertura, Valor
+    Mensal'
+  exemplo_nao_conforme: 'Documento: Código, Cod., Cod, Núm., Num., Nº, Qtd., Qtd, Qtde, Descricao, Desc., Dt., Vlr.'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: ssbi_vocabulario
+    fonte:
+      id: PNOM-0.1
+      secao: '8'
+    pendencias:
+    - PEND-09
+- codigo: SSBI-USO-001
+  titulo: Só entram nas views do DDA_SSBI as colunas usadas no relatório
+  categoria: oracle
+  severidade: baixa
+  ativa: false
+  descricao: Só entram as colunas usadas no relatório.
+  justificativa: 'Critério implementado: exige evidência de uso declarada (colunas_usadas / colunas_nao_usadas); sem ela, indeterminado. A plataforma
+    não remove colunas. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI,
+    DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser
+    renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 8. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: ''
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: ssbi_uso
+    fonte:
+      id: PNOM-0.1
+      secao: '8'
+- codigo: ODI-NOM-004
+  titulo: 'Procedures ODI: PRC_<NOME>'
+  categoria: odi
+  severidade: baixa
+  ativa: false
+  descricao: 'Procedure: PRC_<NOME>.'
+  justificativa: 'Critério implementado: procedure ODI deve começar com PRC_ (não se exige o sufixo Oracle _PRC). Pré-condição: objeto novo (declaração
+    de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência:
+    aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: PRC_TRUNCATE_FATO'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: odi_procedure
+    fonte:
+      id: PNOM-0.1
+      secao: '9'
+- codigo: ODI-NOM-005
+  titulo: 'Projeto ODI: PRJ_<BI, INTEGRACAO ou REPLICACAO>_<ASSUNTO>'
+  categoria: odi
+  severidade: baixa
+  ativa: false
+  descricao: 'Projeto: PRJ_<BI, INTEGRACAO ou REPLICACAO>_<ASSUNTO>.'
+  justificativa: 'Critério implementado: categoria só BI, INTEGRACAO ou REPLICACAO, seguida do assunto. Pré-condição: objeto novo (declaração
+    de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência:
+    aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: PRJ_BI_TRANSPORTE'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: odi_projeto
+    fonte:
+      id: PNOM-0.1
+      secao: '9'
+- codigo: ODI-NOM-006
+  titulo: 'Modelo ODI: MOD_<SCHEMA>'
+  categoria: odi
+  severidade: baixa
+  ativa: false
+  descricao: 'Modelo: MOD_<SCHEMA>.'
+  justificativa: 'Critério implementado: com o schema lógico do modelo no export, o nome deve ser MOD_<SCHEMA>; sem ele, só o prefixo é conferido
+    (indeterminado). Nenhum schema é tratado como único permitido. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data
+    de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto
+    existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: MOD_DDA_BIDW'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: odi_modelo
+    fonte:
+      id: PNOM-0.1
+      secao: '9'
+- codigo: ODI-NOM-007
+  titulo: Pasta ODI com nome do assunto
+  categoria: odi
+  severidade: baixa
+  ativa: false
+  descricao: 'Pasta: nome do assunto, sem Primeira Pasta.'
+  justificativa: 'Critério implementado: pasta ''Primeira Pasta'' (ou First Folder) diverge; os demais nomes ficam conformes com ressalva (adequação
+    ao assunto não verificável). Sem prefixo ou árvore inventados. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data
+    de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto
+    existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: DIMENSOES, FATOS'
+  exemplo_nao_conforme: 'Documento: Primeira Pasta'
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: odi_pasta
+    fonte:
+      id: PNOM-0.1
+      secao: '9'
+- codigo: ODI-NOM-008
+  titulo: 'Load Plan ODI: LP_<NOME>'
+  categoria: odi
+  severidade: baixa
+  ativa: false
+  descricao: 'Load Plan: LP_<NOME>.'
+  justificativa: 'Critério implementado: load plan deve começar com LP_. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI
+    ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada.
+    Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+  evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+    4C5DFE5C…DF448.'
+  exemplo_conforme: 'Documento: LP_ODS_DIARIA'
+  exemplo_nao_conforme: ''
+  verificacao:
+    tipo: nomenclatura_padrao
+    criterio: odi_loadplan
+    fonte:
+      id: PNOM-0.1
+      secao: '9'
+revisoes:
+- codigo: ORA-NOM-001
+  fonte:
+    id: PNOM-0.1
+    secao: '4'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 4. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Tabelas pela função: DIM_, FAT_, ODS_, IIF_..._IN/_OUT, _TMP, BI_..._AUX, BI_, LOG_'
+    categoria: oracle
+    severidade: media
+    descricao: Dimensão DIM_<NOME> ou DIM_<ASSUNTO>_<NOME>; fato FAT_<NOME> ou FAT_<ASSUNTO>_<NOME>; ODS ODS_<TABELA DA ORIGEM> ou ODS_<SISTEMA>_<TABELA>;
+      ODS de API ODS_<SISTEMA>_<NOME>; integração (DDA_IIF) IIF_<SISTEMA>_<NOME>_IN / _OUT; temporária/staging <NOME>_TMP; auxiliar de carga BI_<NOME>_AUX;
+      apoio do BI BI_<NOME>; log LOG_<NOME>.
+    justificativa: 'Critério implementado: função da tabela declarada (objetos.<TABELA>.funcao), nunca deduzida do próprio prefixo; sem função,
+      indeterminado. Assunto e sistema são alternativas, não obrigatórios. ODS delta é avaliada em ORA-NOM-014. Localização das tabelas de API
+      pendente (PEND-02); IIF sem separação sistema/nome fica indeterminada (PEND-07). Pré-condição: objeto novo (declaração de escopo ou data
+      de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade
+      indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 4. SHA-256
+      4C5DFE5C…DF448. Pendências relacionadas: PEND-02, PEND-07, PEND-13 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+    exemplo_conforme: 'Documento: DIM_UNIDADES_ORG, DIM_GESAD_VEICULO, FAT_RAZAO, FAT_GESAD_ABASTECIMENTO, ODS_SLOGPLETIVO, ODS_BAW_PCN_ATIVIDADE,
+      ODS_BYSAT_DESLOCAMENTO, IIF_LG_CCT_OUT, BI_SC7_TMP, ODS_SPREDIO_TMP, BI_CONTRATO_AUX, BI_PARAMETROS_REGRA_PROCESSO, LOG_EXEC_BI_COMPRAS'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: tabela_funcao
+      fonte:
+        id: PNOM-0.1
+        secao: '4'
+      pendencias:
+      - PEND-02
+      - PEND-07
+      - PEND-13
+- codigo: ORA-NOM-002
+  fonte:
+    id: PNOM-0.1
+    secao: '7'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 7. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Views do DDA_BI, DDA_BIDW e DDA_IIF: <NOME>_VW'
+    categoria: oracle
+    severidade: baixa
+    descricao: 'View (DDA_BI, DDA_BIDW, DDA_IIF): <NOME>_VW.'
+    justificativa: 'Critério implementado: sufixo _VW (a regra atual usa prefixo VW_ e inclui MV_, que o documento não define). Views do DDA_SSBI
+      seguem ORA-NOM-013. Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI,
+      DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser
+      renomeado). Schema fora dos quatro: inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+      4C5DFE5C…DF448.'
+    exemplo_conforme: 'Documento: BPD_PRODUCAO_EMPRESAS_VW'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: view_nome
+      fonte:
+        id: PNOM-0.1
+        secao: '7'
+- codigo: ORA-NOM-003
+  fonte:
+    id: PNOM-0.1
+    secao: '6'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 6. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Índices: <SIGLA>_<COLUNA>_I'
+    categoria: oracle
+    severidade: baixa
+    descricao: 'Índice: <SIGLA>_<COLUNA>_I.'
+    justificativa: 'Critério implementado: sufixo _I obrigatório; com sigla declarada e índice de uma coluna, o nome exato é conferido. Índice
+      multicoluna não tem convenção (indeterminado). Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada)
+      nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável
+      (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 6. SHA-256
+      4C5DFE5C…DF448. Pendências relacionadas: PEND-16 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+    exemplo_conforme: 'Documento: DUORG_COD_MASCARA_6_I, FAT_MC_DT_COMP_I'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: indice_nome
+      fonte:
+        id: PNOM-0.1
+        secao: '6'
+      pendencias:
+      - PEND-16
+- codigo: ORA-NOM-004
+  fonte:
+    id: PNOM-0.1
+    secao: '6'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 6. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'PK, UK e CHECK: <SIGLA>_PK, <SIGLA>_UK, <SIGLA>_<COLUNA>_CK'
+    categoria: modelagem
+    severidade: baixa
+    descricao: 'Primary key: <SIGLA>_PK. Unique key: <SIGLA>_UK. Check: <SIGLA>_<COLUNA>_CK.'
+    justificativa: 'Critério implementado: sufixo pelo tipo; com sigla declarada (e coluna identificada no CHECK) o nome exato é conferido; sem
+      sigla, só o sufixo (indeterminado). Várias UKs na mesma tabela: caso não coberto. FKs seguem ORA-NOM-006. Pré-condição: objeto novo (declaração
+      de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência:
+      aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 6. SHA-256
+      4C5DFE5C…DF448. Pendências relacionadas: PEND-16 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+    exemplo_conforme: 'Documento: DGEST_PK, DMODELOSSOL_PK, DFIL_UK, DCUR_STATUS_CK'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: constraint_nome
+      fonte:
+        id: PNOM-0.1
+        secao: '6'
+      pendencias:
+      - PEND-16
+- codigo: ORA-NOM-005
+  fonte:
+    id: PNOM-0.1
+    secao: '7'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 7. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Packages Oracle: BI_<ASSUNTO>_PCK'
+    categoria: oracle
+    severidade: baixa
+    descricao: 'Package: BI_<ASSUNTO>_PCK.'
+    justificativa: 'Critério implementado: PACKAGE e PACKAGE BODY do Oracle; procedures e functions passam a ORA-NOM-009 e ORA-NOM-010 (a regra
+      atual usa prefixos PRC_, FNC_, PKG_). Pré-condição: objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada)
+      nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável
+      (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 7. SHA-256
+      4C5DFE5C…DF448.'
+    exemplo_conforme: 'Documento: BI_COMPRAS_SUP_PCK'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: programa_oracle
+      tipos:
+      - PACKAGE
+      - PACKAGE BODY
+      fonte:
+        id: PNOM-0.1
+        secao: '7'
+- codigo: ODI-NOM-001
+  fonte:
+    id: PNOM-0.1
+    secao: '9'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 9. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Mappings ODI: MAP_<DIM ou FAT>_<TABELA DE DESTINO> e MAP_<SISTEMA>_<NOME>'
+    categoria: odi
+    severidade: baixa
+    descricao: 'Mapping de DW: MAP_<DIM ou FAT>_<TABELA DE DESTINO>. Mapping de integração: MAP_<SISTEMA>_<NOME>.'
+    justificativa: 'Critério implementado: todos começam com MAP_ (critério da regra atual, mantido). DW: camada do destino conferida, composição
+      do restante pendente (PEND-06). Integração: sistema declarado conferido. Delta MINUS é avaliado em ORA-NOM-014. Pré-condição: objeto novo
+      (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou no ODI. Sem
+      essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro: inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+      4C5DFE5C…DF448. Pendências relacionadas: PEND-06 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+    exemplo_conforme: 'Documento: MAP_DIM_GESAD_VEICULO, MAP_SGE_ALUNOS'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: odi_mapping
+      fonte:
+        id: PNOM-0.1
+        secao: '9'
+      pendencias:
+      - PEND-06
+- codigo: ODI-NOM-002
+  fonte:
+    id: PNOM-0.1
+    secao: '9'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 9. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Packages ODI: PKG_<CAMADA>_<NOME>'
+    categoria: odi
+    severidade: baixa
+    descricao: 'Package: PKG_<CAMADA>_<NOME>.'
+    justificativa: 'Critério implementado: prefixo PKG_ seguido de dois componentes; os valores de camada não são listados no documento. Pré-condição:
+      objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou
+      no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro:
+      inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+      4C5DFE5C…DF448. Pendências relacionadas: PEND-16 (ver app/rules/nomenclatura.py · PENDENCIAS).'
+    exemplo_conforme: 'Documento: PKG_FAT_GESAD'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: odi_package
+      fonte:
+        id: PNOM-0.1
+        secao: '9'
+      pendencias:
+      - PEND-16
+- codigo: ODI-NOM-003
+  fonte:
+    id: PNOM-0.1
+    secao: '9'
+  motivo: Conflito ou sobreposição parcial com o Padrão de Nomenclatura v0.1, seção 9. Proposta de revisão pendente de decisão humana; a regra
+    atual continua valendo até lá.
+  conteudo:
+    titulo: 'Variáveis ODI: V_<NOME>, tudo maiúsculo'
+    categoria: odi
+    severidade: baixa
+    descricao: 'Variável: V_<NOME>, tudo maiúsculo.'
+    justificativa: 'Critério implementado: a regra atual usa VAR_; o documento define V_ em maiúsculas (o v_ minúsculo é de PL/SQL). Pré-condição:
+      objeto novo (declaração de escopo ou data de criação ODI ≥ data de corte declarada) nos schemas DDA_BI, DDA_BIDW, DDA_IIF ou DDA_SSBI, ou
+      no ODI. Sem essa evidência: aplicabilidade indeterminada. Objeto existente: inaplicável (não precisa ser renomeado). Schema fora dos quatro:
+      inaplicável.'
+    evidencias: 'Fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1 (14/11/2026), Equipe Engenharia de Dados — Local, seção 9. SHA-256
+      4C5DFE5C…DF448.'
+    exemplo_conforme: 'Documento: V_DT_CORTE'
+    exemplo_nao_conforme: ''
+    verificacao:
+      tipo: nomenclatura_padrao
+      criterio: odi_variavel
+      fonte:
+        id: PNOM-0.1
+        secao: '9'
+vinculos:
+- codigo: MOD-AUD-001
+  fonte:
+    id: PNOM-0.1
+    secao: '5'
+  relacao: sobreposicao_parcial
+  nota: O documento nomeia DT_CARGA (data/hora da carga), coerente com esta regra, mas não define obrigatoriedade nem tipo. Regra mantida sem
+    alteração; obrigatoriedade pendente (PEND-15).

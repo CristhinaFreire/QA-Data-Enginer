@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ARTEFATO SINTÉTICO: estrutura inspirada em exports ODI 12c (SunopsisExport). Não é um export real. -->
+<SunopsisExport>
+<Admin RepositoryVersion="05.02.02.09" IsLegible="1"/>
+<Object class="com.sunopsis.dwg.dbobj.SnpProject">
+  <Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_DW_DEMO]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpFolder">
+  <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_MATRICULA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpModel">
+  <Field name="ModName" type="java.lang.String"><![CDATA[MOD_DW_DEMO]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpTable">
+  <Field name="TableName" type="java.lang.String"><![CDATA[FAT_MATRICULA]]></Field>
+  <Field name="ResName" type="java.lang.String"><![CDATA[FAT_MATRICULA]]></Field>
+  <Field name="ModName" type="java.lang.String"><![CDATA[MOD_DW_DEMO]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[SK_CURSO]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[NUMBER]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[SK_UNIDADE]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[NUMBER]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[NR_MATRICULA]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[VARCHAR2]]></Field>
+  <Field name="ColMandatory" type="java.lang.String"><![CDATA[1]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[DT_MATRICULA]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[DATE]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[VL_MENSALIDADE]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[NUMBER]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[DT_CARGA]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[DATE]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpCol">
+  <Field name="ColName" type="java.lang.String"><![CDATA[CD_ORIGEM]]></Field>
+  <Field name="SourceDt" type="java.lang.String"><![CDATA[VARCHAR2]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapping">
+  <Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_MATRICULA]]></Field>
+  <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_MATRICULA]]></Field>
+  <Field name="Description" type="java.lang.String"><![CDATA[Carrega a fato de matrículas a partir do ODS e da dimensão de cursos.]]></Field>
+  <Field name="KmName" type="java.lang.String"><![CDATA[IKM Oracle Incremental Update (MERGE)]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[ODS_MATRICULA]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[DATASTORE]]></Field>
+  <Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_MATRICULA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[DIM_CURSO]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[DATASTORE]]></Field>
+  <Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_CURSO]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[JOIN_CURSO]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[JOIN]]></Field>
+  <Field name="Expression" type="java.lang.String"><![CDATA[ODS_MATRICULA.CD_CURSO = DIM_CURSO.CD_CURSO]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[FILTRO_INCREMENTAL]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[FILTER]]></Field>
+  <Field name="Expression" type="java.lang.String"><![CDATA[ODS_MATRICULA.DT_CARGA >= #DW_DEMO.VAR_DT_REFERENCIA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[FAT_MATRICULA]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[DATASTORE]]></Field>
+  <Field name="BoundObjectName" type="java.lang.String"><![CDATA[FAT_MATRICULA]]></Field>
+  <Field name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapping">
+  <Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIM_UNIDADE]]></Field>
+  <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_MATRICULA]]></Field>
+  <Field name="KmName" type="java.lang.String"><![CDATA[IKM Oracle Incremental Update (MERGE)]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[ODS_UNIDADE]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[DATASTORE]]></Field>
+  <Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_UNIDADE]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpMapComp">
+  <Field name="Name" type="java.lang.String"><![CDATA[DIM_UNIDADE]]></Field>
+  <Field name="TypeName" type="java.lang.String"><![CDATA[DATASTORE]]></Field>
+  <Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_UNIDADE]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpTrt">
+  <Field name="TrtName" type="java.lang.String"><![CDATA[PRC_LIMPA_STAGE_MATRICULA]]></Field>
+  <Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field>
+  <Field name="Description" type="java.lang.String"><![CDATA[Limpa a staging antes da carga.]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpLineTrt">
+  <Field name="SqlName" type="java.lang.String"><![CDATA[Limpar STG]]></Field>
+  <Field name="OrdTrt" type="java.lang.String"><![CDATA[10]]></Field>
+  <Field name="TechName" type="java.lang.String"><![CDATA[Oracle]]></Field>
+  <Field name="IndErrors" type="java.lang.String"><![CDATA[1]]></Field>
+  <Field name="DefTxt" type="java.lang.String"><![CDATA[DELETE FROM DW_DEMO.STG_MATRICULA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpLineTrt">
+  <Field name="SqlName" type="java.lang.String"><![CDATA[Registrar início]]></Field>
+  <Field name="OrdTrt" type="java.lang.String"><![CDATA[20]]></Field>
+  <Field name="TechName" type="java.lang.String"><![CDATA[Oracle]]></Field>
+  <Field name="DefTxt" type="java.lang.String"><![CDATA[INSERT INTO DW_DEMO.LOG_CARGA (NM_PROCESSO, DT_INICIO) VALUES ('MATRICULA', SYSDATE)]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpTrt">
+  <Field name="TrtName" type="java.lang.String"><![CDATA[IKM Oracle Incremental Update (MERGE)]]></Field>
+  <Field name="TrtType" type="java.lang.String"><![CDATA[KI]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpVar">
+  <Field name="VarName" type="java.lang.String"><![CDATA[VAR_DT_REFERENCIA]]></Field>
+  <Field name="VarDatatype" type="java.lang.String"><![CDATA[D]]></Field>
+  <Field name="RefreshQuery" type="java.lang.String"><![CDATA[SELECT NVL(MAX(DT_CARGA), DATE '2020-01-01') FROM DW_DEMO.FAT_MATRICULA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpVar">
+  <Field name="VarName" type="java.lang.String"><![CDATA[V_QTD_REGISTROS]]></Field>
+  <Field name="VarDatatype" type="java.lang.String"><![CDATA[N]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpPackage">
+  <Field name="PackName" type="java.lang.String"><![CDATA[PKG_CARGA_MATRICULA]]></Field>
+  <Field name="Description" type="java.lang.String"><![CDATA[Orquestra a carga diária de matrículas.]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpStep">
+  <Field name="StepName" type="java.lang.String"><![CDATA[Atualiza VAR_DT_REFERENCIA]]></Field>
+  <Field name="StepType" type="java.lang.String"><![CDATA[V]]></Field>
+  <Field name="NnoOrder" type="java.lang.String"><![CDATA[1]]></Field>
+  <Field name="IndStart" type="java.lang.String"><![CDATA[1]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpStep">
+  <Field name="StepName" type="java.lang.String"><![CDATA[Limpa staging]]></Field>
+  <Field name="StepType" type="java.lang.String"><![CDATA[T]]></Field>
+  <Field name="NnoOrder" type="java.lang.String"><![CDATA[2]]></Field>
+  <Field name="ObjectName" type="java.lang.String"><![CDATA[PRC_LIMPA_STAGE_MATRICULA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpStep">
+  <Field name="StepName" type="java.lang.String"><![CDATA[Carga DIM_UNIDADE]]></Field>
+  <Field name="StepType" type="java.lang.String"><![CDATA[F]]></Field>
+  <Field name="NnoOrder" type="java.lang.String"><![CDATA[3]]></Field>
+  <Field name="ObjectName" type="java.lang.String"><![CDATA[CARGA_DIM_UNIDADE]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpStep">
+  <Field name="StepName" type="java.lang.String"><![CDATA[Carga FAT_MATRICULA]]></Field>
+  <Field name="StepType" type="java.lang.String"><![CDATA[F]]></Field>
+  <Field name="NnoOrder" type="java.lang.String"><![CDATA[4]]></Field>
+  <Field name="ObjectName" type="java.lang.String"><![CDATA[MAP_FAT_MATRICULA]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpPackage">
+  <Field name="PackName" type="java.lang.String"><![CDATA[PKG_CARGA_COMPLETA]]></Field>
+  <Field name="Description" type="java.lang.String"><![CDATA[Executa a carga e notifica falhas.]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpStep">
+  <Field name="StepName" type="java.lang.String"><![CDATA[Executa PKG_CARGA_MATRICULA]]></Field>
+  <Field name="StepType" type="java.lang.String"><![CDATA[SE]]></Field>
+  <Field name="NnoOrder" type="java.lang.String"><![CDATA[1]]></Field>
+  <Field name="NextStepKo" type="java.lang.String"><![CDATA[Notifica falha]]></Field>
+  <Field name="IndStart" type="java.lang.String"><![CDATA[1]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpStep">
+  <Field name="StepName" type="java.lang.String"><![CDATA[Notifica falha]]></Field>
+  <Field name="StepType" type="java.lang.String"><![CDATA[OE]]></Field>
+  <Field name="NnoOrder" type="java.lang.String"><![CDATA[2]]></Field>
+</Object>
+<Object class="com.sunopsis.dwg.dbobj.SnpScen">
+  <Field name="ScenName" type="java.lang.String"><![CDATA[PKG_CARGA_COMPLETA]]></Field>
+  <Field name="ScenVersion" type="java.lang.String"><![CDATA[001]]></Field>
+</Object>
+</SunopsisExport>

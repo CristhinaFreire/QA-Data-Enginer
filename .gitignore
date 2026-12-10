@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+data/
+logs/
+execucao/
+*.db
+*.sqlite
+*.sqlite3
+config/senha_local.json
+config/segredo_local.txt
+.env
+.env.*
+!.env.example
+*.log
+.pytest_cache/

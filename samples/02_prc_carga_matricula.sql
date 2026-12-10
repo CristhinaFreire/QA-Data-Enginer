@@ -1,0 +1,53 @@
+-- =====================================================================
+-- ARTEFATO SINTÉTICO PARA DEMONSTRAÇÃO — rotinas de carga fictícias.
+-- =====================================================================
+
+CREATE OR REPLACE PROCEDURE DW_DEMO.PRC_CARGA_FAT_MATRICULA (p_dt_ref IN DATE) IS
+    v_qtd NUMBER := 0;
+BEGIN
+    -- Recarga total (proposital: DELETE sem WHERE)
+    DELETE FROM DW_DEMO.FAT_MATRICULA;
+
+    -- Proposital: 6 colunas declaradas x 5 expressões no SELECT
+    INSERT /*+ APPEND */ INTO DW_DEMO.FAT_MATRICULA
+        (SK_CURSO, SK_UNIDADE, NR_MATRICULA, DT_MATRICULA, VL_MENSALIDADE, DT_CARGA)
+    SELECT c.SK_CURSO, o.CD_UNIDADE, o.NR_MATRICULA, o.DT_MATRICULA, o.VL_MENSALIDADE
+      FROM DW_DEMO.ODS_MATRICULA o
+      JOIN DW_DEMO.DIM_CURSO c ON c.CD_CURSO = o.CD_CURSO
+     WHERE o.CD_CURSO = 1050;   -- proposital: coluna VARCHAR2 comparada a número
+
+    FOR r IN (SELECT NR_MATRICULA FROM DW_DEMO.ODS_MATRICULA WHERE DT_CARGA >= p_dt_ref) LOOP
+        UPDATE DW_DEMO.FAT_MATRICULA
+           SET DT_ATUALIZACAO = SYSDATE
+         WHERE NR_MATRICULA = r.NR_MATRICULA;
+        COMMIT;   -- proposital: commit dentro de loop
+        v_qtd := v_qtd + 1;
+    END LOOP;
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;    -- proposital: exceção silenciada
+END PRC_CARGA_FAT_MATRICULA;
+/
+
+CREATE OR REPLACE PROCEDURE DW_DEMO.PRC_CARGA_DIM_UNIDADE IS
+BEGIN
+    MERGE INTO DW_DEMO.DIM_UNIDADE d
+    USING (SELECT CD_UNIDADE, NM_UNIDADE FROM DW_DEMO.ODS_UNIDADE) s
+       ON (d.CD_UNIDADE = s.CD_UNIDADE)
+     WHEN MATCHED THEN
+          UPDATE SET d.NM_UNIDADE = s.NM_UNIDADE, d.DT_CARGA = SYSDATE
+     WHEN NOT MATCHED THEN
+          INSERT (SK_UNIDADE, CD_UNIDADE, NM_UNIDADE, DT_CARGA)
+          VALUES (DW_DEMO.SEQ_DIM_UNIDADE.NEXTVAL, s.CD_UNIDADE, s.NM_UNIDADE, SYSDATE);
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        DW_DEMO.PRC_LOG_ERRO('PRC_CARGA_DIM_UNIDADE', SQLERRM);
+        RAISE;
+END PRC_CARGA_DIM_UNIDADE;
+/
+
+-- Consulta de conferência (proposital: NOT IN com subconsulta)
+SELECT COUNT(*)
+  FROM DW_DEMO.FAT_MATRICULA
+ WHERE NR_MATRICULA NOT IN (SELECT NR_MATRICULA FROM DW_DEMO.ODS_MATRICULA);

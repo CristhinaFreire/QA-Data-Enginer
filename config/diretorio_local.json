@@ -1,0 +1,165 @@
+{
+ "grupos": [
+  "PBI_BI"
+ ],
+ "contas": [
+  {
+   "sam": "ana.admin",
+   "email": "ana.admin@exemplo.test",
+   "nome": "Ana Administradora (fictícia)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3101"
+  },
+  {
+   "sam": "cora.coord",
+   "email": "cora.coord@exemplo.test",
+   "nome": "Cora Coordenadora (fictícia)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3102"
+  },
+  {
+   "sam": "teo.senior",
+   "email": "teo.senior@exemplo.test",
+   "nome": "Teo Sênior (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3103"
+  },
+  {
+   "sam": "gus.senior",
+   "email": "gus.senior@exemplo.test",
+   "nome": "Gus Sênior (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3104"
+  },
+  {
+   "sam": "mauro.senior",
+   "email": "mauro.senior@exemplo.test",
+   "nome": "Mauro Sênior sem aprovação (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3105"
+  },
+  {
+   "sam": "adri.pleno",
+   "email": "adri.pleno@exemplo.test",
+   "nome": "Adri Pleno (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3106"
+  },
+  {
+   "sam": "cal.pleno",
+   "email": "cal.pleno@exemplo.test",
+   "nome": "Cal Pleno (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3107"
+  },
+  {
+   "sam": "edu.pleno",
+   "email": "edu.pleno@exemplo.test",
+   "nome": "Edu Pleno (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3108"
+  },
+  {
+   "sam": "fabi.pleno",
+   "email": "fabi.pleno@exemplo.test",
+   "nome": "Fabi Pleno (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3109"
+  },
+  {
+   "sam": "eli.elegivel",
+   "email": "eli.elegivel@exemplo.test",
+   "nome": "Eli Elegível, sem concessão (fictícia)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3110"
+  },
+  {
+   "sam": "nina.nova",
+   "email": "nina.nova@exemplo.test",
+   "nome": "Nina Nova no grupo (fictícia)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3111"
+  },
+  {
+   "sam": "des.abilitado",
+   "email": "des.abilitado@exemplo.test",
+   "nome": "Conta Desabilitada (fictícia)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": false,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3112"
+  },
+  {
+   "sam": "eva.externa",
+   "email": "eva.externa@exemplo.test",
+   "nome": "Eva Externa (fictícia)",
+   "grupos": [],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3113"
+  },
+  {
+   "sam": "terceiro.um",
+   "email": "terceiro.um@exemplo.test",
+   "nome": "Terceiro Um (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3114"
+  },
+  {
+   "sam": "terceiro.dois",
+   "email": "terceiro.dois@exemplo.test",
+   "nome": "Terceiro Dois (fictício)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3115"
+  },
+  {
+   "sam": "robo.bi",
+   "email": "robo.bi@exemplo.test",
+   "nome": "Robô BI (conta não pessoal fictícia)",
+   "grupos": [
+    "PBI_BI"
+   ],
+   "ativo": true,
+   "sid": "S-1-5-21-1111111111-2222222222-3333333333-3116"
+  }
+ ]
+}

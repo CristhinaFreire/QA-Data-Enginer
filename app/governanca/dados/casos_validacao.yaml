@@ -1,0 +1,1405 @@
+# Casos de teste dos validadores (validação técnica). Todos os artefatos são SINTÉTICOS.
+# tipo: positivo (não pode haver violação) | negativo (tem de apontar exatamente os objetos esperados) |
+#       nao_aplicavel (sem objeto aplicável: não pode haver achado nem "conforme" presumido)
+# Para registrar a validação técnica de uma regra é preciso ao menos um caso positivo e um negativo, todos aprovados.
+origem: "Primeiro ciclo do MVP 1.0 (23/11/2026)"
+regras:
+  MOD-TIP-001:
+    ressalvas: []
+    casos:
+      - nome: "Tabela sem tipos obsoletos"
+        tipo: positivo
+        artefatos:
+          - nome: conforme.sql
+            conteudo: |
+              CREATE TABLE TESTE_DOCUMENTOS (
+                  ID NUMBER(10),
+                  DESCRICAO CLOB,
+                  DATA_CRIACAO DATE
+              );
+      - nome: "Colunas LONG e LONG RAW"
+        tipo: negativo
+        objetos: [TESTE_DOCUMENTOS]
+        evidencia_contem: ["DESCRICAO LONG", "ARQUIVO LONG RAW"]
+        artefatos:
+          - nome: nao_conforme.sql
+            conteudo: |
+              CREATE TABLE TESTE_DOCUMENTOS (
+                  ID NUMBER(10),
+                  DESCRICAO LONG,
+                  ARQUIVO LONG RAW
+              );
+      - nome: "Só a coluna LONG RAW"
+        tipo: negativo
+        objetos: [TESTE_ARQUIVOS]
+        evidencia_contem: ["ARQUIVO LONG RAW"]
+        artefatos:
+          - nome: long_raw.sql
+            conteudo: |
+              CREATE TABLE TESTE_ARQUIVOS (
+                  ID NUMBER(10),
+                  ARQUIVO LONG RAW
+              );
+      - nome: "Tipo RAW comum não é LONG RAW"
+        tipo: positivo
+        artefatos:
+          - nome: raw.sql
+            conteudo: |
+              CREATE TABLE TESTE_CHAVES (
+                  ID NUMBER(10),
+                  CHAVE RAW(16),
+                  NOME_LONGO VARCHAR2(200)
+              );
+      - nome: "Projeto sem DDL"
+        tipo: nao_aplicavel
+        artefatos:
+          - nome: mapa.xml
+            conteudo: &odi_conforme |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <!-- ARTEFATO SINTÉTICO: não é um export real. -->
+              <SunopsisExport>
+              <Admin RepositoryVersion="05.02.02.09" IsLegible="1"/>
+              <Object class="com.sunopsis.dwg.dbobj.SnpMapping">
+                <Field name="Name" type="java.lang.String"><![CDATA[MAP_DIM_SINTETICA]]></Field>
+                <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_SINTETICA]]></Field>
+                <Field name="Description" type="java.lang.String"><![CDATA[Carrega a dimensão sintética.]]></Field>
+              </Object>
+              <Object class="com.sunopsis.dwg.dbobj.SnpPackage">
+                <Field name="Name" type="java.lang.String"><![CDATA[PKG_CARGA_SINTETICA]]></Field>
+                <Field name="Description" type="java.lang.String"><![CDATA[Orquestra a carga sintética.]]></Field>
+              </Object>
+              </SunopsisExport>
+  DOC-001:
+    casos:
+      - nome: "Dimensão com tabela e colunas comentadas"
+        tipo: positivo
+        artefatos:
+          - nome: conforme.sql
+            conteudo: |
+              CREATE TABLE DIM_PRODUTO_SINT (
+                  SK_PRODUTO NUMBER(10) NOT NULL,
+                  NM_PRODUTO VARCHAR2(100)
+              );
+              COMMENT ON TABLE DIM_PRODUTO_SINT IS 'Dimensão sintética';
+              COMMENT ON COLUMN DIM_PRODUTO_SINT.SK_PRODUTO IS 'Chave substituta';
+              COMMENT ON COLUMN DIM_PRODUTO_SINT.NM_PRODUTO IS 'Nome do produto';
+      - nome: "Coluna sem comentário"
+        tipo: negativo
+        objetos: [DIM_PRODUTO_SINT]
+        evidencia_contem: ["sem comentário: NM_PRODUTO"]
+        artefatos:
+          - nome: coluna.sql
+            conteudo: |
+              CREATE TABLE DIM_PRODUTO_SINT (
+                  SK_PRODUTO NUMBER(10) NOT NULL,
+                  NM_PRODUTO VARCHAR2(100)
+              );
+              COMMENT ON TABLE DIM_PRODUTO_SINT IS 'Dimensão sintética';
+              COMMENT ON COLUMN DIM_PRODUTO_SINT.SK_PRODUTO IS 'Chave substituta';
+      - nome: "Tabela sem comentário"
+        tipo: negativo
+        objetos: [FAT_VENDA_SINT]
+        evidencia_contem: ["sem COMMENT ON TABLE"]
+        artefatos:
+          - nome: tabela.sql
+            conteudo: |
+              CREATE TABLE FAT_VENDA_SINT (
+                  SK_PRODUTO NUMBER(10) NOT NULL
+              );
+              COMMENT ON COLUMN FAT_VENDA_SINT.SK_PRODUTO IS 'Chave da dimensão';
+      - nome: "Tabela fora de DIM_ e FAT_"
+        tipo: nao_aplicavel
+        artefatos:
+          - nome: stg.sql
+            conteudo: |
+              CREATE TABLE STG_PRODUTO_SINT (
+                  CD_PRODUTO VARCHAR2(20)
+              );
+  SQL-001:
+    ressalvas:
+      - "O diagnóstico embutido DIAG-SQL-005 aponta a mesma ocorrência em views; na análise o achado aparece uma só vez, como conformidade."
+      - "A contagem de itens avaliados é por arquivo de código, não por comando."
+    casos:
+      - nome: "View com colunas explícitas"
+        tipo: positivo
+        artefatos:
+          - nome: conforme.sql
+            conteudo: |
+              CREATE TABLE DIM_CLIENTE_SINT (SK_CLIENTE NUMBER(10), NM_CLIENTE VARCHAR2(100));
+              CREATE OR REPLACE VIEW VW_CLIENTE_SINT AS
+              SELECT c.SK_CLIENTE, c.NM_CLIENTE FROM DIM_CLIENTE_SINT c;
+      - nome: "SELECT * só em comentário e em texto"
+        tipo: positivo
+        artefatos:
+          - nome: texto.sql
+            conteudo: |
+              CREATE TABLE DIM_CLIENTE_SINT (SK_CLIENTE NUMBER(10), NM_CLIENTE VARCHAR2(100));
+              -- comentário citando SELECT * que não é código
+              CREATE OR REPLACE VIEW VW_CLIENTE_SINT AS
+              SELECT c.SK_CLIENTE, 'SELECT * literal' AS DS_TEXTO FROM DIM_CLIENTE_SINT c;
+      - nome: "View com alias.*"
+        tipo: negativo
+        objetos: [nao_conforme.sql]
+        evidencia_contem: ["SELECT c.*"]
+        artefatos:
+          - nome: nao_conforme.sql
+            conteudo: |
+              CREATE TABLE DIM_CLIENTE_SINT (SK_CLIENTE NUMBER(10), NM_CLIENTE VARCHAR2(100));
+              CREATE OR REPLACE VIEW VW_CLIENTE_SINT AS
+              SELECT c.* FROM DIM_CLIENTE_SINT c;
+      - nome: "SELECT * direto"
+        tipo: negativo
+        objetos: [estrela.sql]
+        evidencia_contem: ["SELECT *"]
+        artefatos:
+          - nome: estrela.sql
+            conteudo: |
+              CREATE TABLE DIM_CLIENTE_SINT (SK_CLIENTE NUMBER(10), NM_CLIENTE VARCHAR2(100));
+              INSERT INTO DIM_CLIENTE_SINT SELECT * FROM DIM_CLIENTE_SINT;
+  ODI-DOC-001:
+    casos:
+      - nome: "Mapping e package com descrição"
+        tipo: positivo
+        artefatos:
+          - nome: conforme.xml
+            conteudo: *odi_conforme
+      - nome: "Mapping sem descrição"
+        tipo: negativo
+        objetos: [MAP_DIM_SINTETICA]
+        evidencia_contem: ["sem descrição"]
+        artefatos:
+          - nome: sem_descricao.xml
+            conteudo: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <!-- ARTEFATO SINTÉTICO: não é um export real. -->
+              <SunopsisExport>
+              <Admin RepositoryVersion="05.02.02.09" IsLegible="1"/>
+              <Object class="com.sunopsis.dwg.dbobj.SnpMapping">
+                <Field name="Name" type="java.lang.String"><![CDATA[MAP_DIM_SINTETICA]]></Field>
+                <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_SINTETICA]]></Field>
+              </Object>
+              <Object class="com.sunopsis.dwg.dbobj.SnpPackage">
+                <Field name="Name" type="java.lang.String"><![CDATA[PKG_CARGA_SINTETICA]]></Field>
+                <Field name="Description" type="java.lang.String"><![CDATA[Orquestra a carga sintética.]]></Field>
+              </Object>
+              </SunopsisExport>
+      - nome: "Projeto sem export ODI"
+        tipo: nao_aplicavel
+        artefatos:
+          - nome: so_ddl.sql
+            conteudo: |
+              CREATE TABLE DIM_PRODUTO_SINT (SK_PRODUTO NUMBER(10) NOT NULL);
+  ODI-NOM-001:
+    casos:
+      - nome: "Mapping com prefixo MAP_"
+        tipo: positivo
+        artefatos:
+          - nome: conforme.xml
+            conteudo: *odi_conforme
+      - nome: "Mapping sem o prefixo"
+        tipo: negativo
+        objetos: [CARGA_DIM_SINTETICA]
+        evidencia_contem: ["não casa com"]
+        artefatos:
+          - nome: sem_prefixo.xml
+            conteudo: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <!-- ARTEFATO SINTÉTICO: não é um export real. -->
+              <SunopsisExport>
+              <Admin RepositoryVersion="05.02.02.09" IsLegible="1"/>
+              <Object class="com.sunopsis.dwg.dbobj.SnpMapping">
+                <Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIM_SINTETICA]]></Field>
+                <Field name="FolderName" type="java.lang.String"><![CDATA[CARGA_SINTETICA]]></Field>
+                <Field name="Description" type="java.lang.String"><![CDATA[Carrega a dimensão sintética.]]></Field>
+              </Object>
+              </SunopsisExport>
+      - nome: "Projeto sem export ODI"
+        tipo: nao_aplicavel
+        artefatos:
+          - nome: so_ddl.sql
+            conteudo: |
+              CREATE TABLE DIM_PRODUTO_SINT (SK_PRODUTO NUMBER(10) NOT NULL);
+
+# ===== BLOCO GERADO: casos por família de critério (correcoes_mvp/gerar_casos_por_familia.py) =====
+# Casos por FAMÍLIA de critério, mantidos pelo desenvolvimento. Comprovam o validador, não cada regra:
+#   tipos         validadores parametrizáveis (o caso traz a própria verificação de amostra)
+#   criterios     funções do Padrão de Nomenclatura (estado esperado por objeto: conforme, divergente, indeterminado, inaplicavel)
+#   diagnosticos  verificações embutidas promovidas a regra (tipo builtin)
+# sem_conforme: o critério só aponta divergência (restrição ou pendência do documento) — limitação registrada, exibida na ficha.
+tipos:
+  nomenclatura:
+  - descricao: Objetos Oracle
+    verificacao:
+      tipo: nomenclatura
+      alvo:
+      - TABLE
+      padrao: ^DIM_[A-Z0-9_]+$
+    casos:
+    - nome: Nome que casa com a expressão
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE DIM_SINTETICA (ID NUMBER);
+    - nome: Nome que não casa é apontado
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE TABLE DIM_SINTETICA (ID NUMBER);
+
+          CREATE TABLE SINTETICA_SEM_PREFIXO (ID NUMBER);'
+      objetos:
+      - SINTETICA_SEM_PREFIXO
+    - nome: Outro tipo de objeto não é avaliado
+      tipo: nao_aplicavel
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE OR REPLACE VIEW QUALQUER_NOME AS SELECT 1 X FROM DUAL;
+  - descricao: Sufixo (expressão ancorada no fim)
+    verificacao:
+      tipo: nomenclatura
+      alvo:
+      - VIEW
+      padrao: ^[A-Z0-9_]+_VW$
+    casos:
+    - nome: View com o sufixo
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE OR REPLACE VIEW SINTETICA_VW AS SELECT 1 X FROM DUAL;
+    - nome: Views sem o sufixo, inclusive com o prefixo
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE VIEW SINTETICA AS SELECT 1 X FROM DUAL;
+
+          CREATE OR REPLACE VIEW VW_SINTETICA AS SELECT 1 X FROM DUAL;
+
+          CREATE OR REPLACE VIEW OUTRA_VW AS SELECT 1 X FROM DUAL;'
+      objetos:
+      - SINTETICA
+      - VW_SINTETICA
+  - descricao: Objetos ODI
+    verificacao:
+      tipo: nomenclatura
+      alvo:
+      - ODI_MAPPING
+      padrao: ^MAP_[A-Z0-9_]+$
+    casos:
+    - nome: Mapping com o prefixo
+      tipo: positivo
+      artefatos:
+      - nome: amostra.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_SINTETICA]]></Field></Object></SunopsisExport>
+    - nome: Mapping sem o prefixo é apontado
+      tipo: negativo
+      artefatos:
+      - nome: amostra.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_SINTETICA]]></Field><Field name="Description" type="java.lang.String"><![CDATA[Carrega a dimensão sintética.]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpPackage"><Field name="Name" type="java.lang.String"><![CDATA[PKG_SINTETICO]]></Field><Field name="Description" type="java.lang.String"><![CDATA[]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_SEM_PREFIXO]]></Field><Field name="Description" type="java.lang.String"><![CDATA[Outra
+          carga sintética.]]></Field></Object></SunopsisExport>
+      objetos:
+      - CARGA_SEM_PREFIXO
+  colunas_obrigatorias:
+  - descricao: Coluna obrigatória com tipo esperado
+    verificacao:
+      tipo: colunas_obrigatorias
+      filtro: ^(DIM|FAT)_
+      colunas:
+      - ^DT_CARGA$
+      tipos_coluna:
+        ^DT_CARGA$: DATE
+    casos:
+    - nome: Tabela com a coluna e o tipo
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE DIM_SINTETICA (ID NUMBER, DT_CARGA DATE);
+    - nome: Tabela sem a coluna é apontada
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE TABLE DIM_SINTETICA (ID NUMBER, DT_CARGA DATE);
+
+          CREATE TABLE FAT_SEM_DATA (ID NUMBER);'
+      objetos:
+      - FAT_SEM_DATA
+    - nome: Coluna com outro tipo é apontada
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE DIM_TIPO_ERRADO (ID NUMBER, DT_CARGA VARCHAR2(10));
+      objetos:
+      - DIM_TIPO_ERRADO
+    - nome: Tabela fora do filtro não é avaliada
+      tipo: nao_aplicavel
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE AUX_SINTETICA (ID NUMBER);
+  padrao_proibido:
+  - descricao: Texto proibido no código
+    verificacao:
+      tipo: padrao_proibido
+      padrao: \bTRUNCATE\s+TABLE\b
+      escopo:
+      - sql
+    casos:
+    - nome: Código sem o texto proibido
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_SINTETICA IS BEGIN DELETE FROM T_SINT WHERE ID = 1; END;
+
+          /'
+    - nome: Texto proibido só em comentário não é apontado
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: "CREATE OR REPLACE PROCEDURE PRC_SINTETICA IS BEGIN\n  -- TRUNCATE TABLE T_SINT\n  NULL; END;\n/"
+    - nome: Código com o texto proibido
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_SINTETICA IS BEGIN EXECUTE IMMEDIATE ''X''; END;
+
+          /
+
+          TRUNCATE TABLE T_SINT;
+
+          '
+      objetos:
+      - amostra.sql
+      evidencia_contem:
+      - TRUNCATE TABLE
+  padrao_obrigatorio:
+  - descricao: Texto obrigatório em cada programa
+    verificacao:
+      tipo: padrao_obrigatorio
+      alvo:
+      - PROCEDURE
+      padrao: \bEXCEPTION\b
+    casos:
+    - nome: Procedure com o trecho obrigatório
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_COM_TRATAMENTO IS BEGIN NULL; EXCEPTION WHEN OTHERS THEN RAISE; END;
+
+          /'
+    - nome: Procedure sem o trecho é apontada
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_COM_TRATAMENTO IS BEGIN NULL; EXCEPTION WHEN OTHERS THEN RAISE; END;
+
+          /
+
+          CREATE OR REPLACE PROCEDURE PRC_SEM_TRATAMENTO IS BEGIN NULL; END;
+
+          /'
+      objetos:
+      - PRC_SEM_TRATAMENTO
+  constraint_nomeada:
+  - descricao: Constraints com nome explícito
+    verificacao:
+      tipo: constraint_nomeada
+      tipos:
+      - PK
+      - UK
+      - CK
+      - FK
+    casos:
+    - nome: Todas as constraints nomeadas
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE DIM_SINTETICA (ID NUMBER, CONSTRAINT DSINT_PK PRIMARY KEY (ID));
+    - nome: Chave primária sem nome é apontada
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE DIM_SEM_NOME (ID NUMBER PRIMARY KEY);
+      objetos:
+      - DIM_SEM_NOME
+tipos_reaproveitam_casos_da_regra:
+  tipo_dado_proibido: MOD-TIP-001
+  comentario_obrigatorio: DOC-001
+  descricao_odi_obrigatoria: ODI-DOC-001
+criterios:
+  geral_caixa:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 2
+    casos:
+    - nome: Maiúsculas, separação por _ e sem espaço
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE FAT_GESAD_ABASTECIMENTO (ID NUMBER); CREATE TABLE "Fat_Gesad" (ID NUMBER); CREATE TABLE "fatGesad" (ID NUMBER);
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field
+          name="Name" type="java.lang.String"><![CDATA[LP_ CAMPANHA]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        FAT_GESAD_ABASTECIMENTO: conforme
+        Fat_Gesad: divergente
+        fatGesad: divergente
+        LP_ CAMPANHA: divergente
+  geral_copia:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 2
+    casos:
+    - nome: Sem cópia, backup, teste, data ou nome de pessoa
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE FAT_RAZAO_BKP (ID NUMBER); CREATE TABLE DIM_CURSO_OLD (ID NUMBER); CREATE TABLE TESTE_EDUC (ID NUMBER);
+
+          CREATE TABLE DIM_CURSO_20261029 (ID NUMBER); CREATE TABLE DIM_NIVEL_1 (ID NUMBER, DT_CARGA DATE); CREATE TABLE LETICIA_TURMAS (ID NUMBER);
+
+          CREATE TABLE BI_COD_2026 (ID NUMBER); CREATE INDEX DUORG_COD_MASCARA_6_I ON DIM_NIVEL_1 (ID);'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    LETICIA_TURMAS:\n\
+          \      uso_pessoal: true\n"
+      estados:
+        FAT_RAZAO_BKP: divergente
+        DIM_CURSO_OLD: divergente
+        TESTE_EDUC: divergente
+        DIM_CURSO_20261029: divergente
+        LETICIA_TURMAS: divergente
+        DIM_NIVEL_1: conforme
+        BI_COD_2026: conforme
+        DUORG_COD_MASCARA_6_I: conforme
+  temporario_ciclo:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 2
+    casos:
+    - nome: Temporário de desenvolvimento ainda presente depois do encerramento
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE TB1 (ID NUMBER); CREATE TABLE TESTE_EDUC (ID NUMBER); CREATE TABLE BI_SC7_TMP (ID NUMBER);
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    TB1:\n      temporario_desenvolvimento:\
+          \ true\n      desenvolvimento_encerrado: true\n      presente_no_inventario: true\n    TESTE_EDUC:\n      temporario_desenvolvimento: true\n    BI_SC7_TMP:\n\
+          \      funcao: temporaria\n"
+      estados:
+        TB1: divergente
+        TESTE_EDUC: indeterminado
+    sem_conforme: 'A regra é uma restrição (o objeto temporário deve ser apagado ao final): só há divergência a apontar, e ela depende de a declaração de escopo informar
+      que o desenvolvimento foi encerrado. Sem essa informação o resultado é indeterminado.'
+  sigla:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 3
+    casos:
+    - nome: Sigla repetida e sigla fora do formato; cadastro de siglas incompleto
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE DIM_A (ID NUMBER); CREATE TABLE DIM_B (ID NUMBER); CREATE TABLE FAT_C (ID NUMBER); CREATE TABLE DIM_D (ID NUMBER);
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_A:\n     \
+          \ funcao: dimensao\n      sigla: DCR\n    DIM_B:\n      funcao: dimensao\n      sigla: DXYZ\n    FAT_C:\n      funcao: fato\n      sigla: XFIN\n    DIM_D:\n\
+          \      funcao: dimensao\n  cadastro_siglas:\n    completo: false\n    siglas:\n      DCR: DIM_CENTROS_RESP\n"
+      estados:
+        DIM_A: divergente
+        DIM_B: indeterminado
+        FAT_C: divergente
+        DIM_D: indeterminado
+    - nome: Sigla única com o cadastro de siglas completo
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE DIM_A (ID NUMBER); CREATE TABLE DIM_B (ID NUMBER); CREATE TABLE FAT_C (ID NUMBER); CREATE TABLE DIM_D (ID NUMBER);
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_A:\n     \
+          \ funcao: dimensao\n      sigla: DCR\n    DIM_B:\n      funcao: dimensao\n      sigla: DXYZ\n    FAT_C:\n      funcao: fato\n      sigla: XFIN\n    DIM_D:\n\
+          \      funcao: dimensao\n  cadastro_siglas:\n    completo: true\n    siglas:\n      DCR: DIM_CENTROS_RESP\n"
+      estados:
+        DIM_B: conforme
+        DIM_A: divergente
+    nota: A unicidade só é confirmada quando a declaração informa que o cadastro de siglas está completo.
+  tabela_funcao:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 4
+    casos:
+    - nome: Prefixo ou sufixo conforme a função declarada da tabela (exemplos do documento)
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE DDA_BIDW.ODS_SLOGPLETIVO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.ODS_BAW_PCN_ATIVIDADE (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.SLOGPLETIVO_ODS (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.ODS_BYSAT_DESLOCAMENTO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.ODS_TICKET_TRANSACAO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.API_BYSAT_DESLOCAMENTO (ID NUMBER);
+
+          CREATE TABLE DDA_IIF.IIF_LG_CCT_OUT (ID NUMBER);
+
+          CREATE TABLE DDA_IIF.IIF_LG_CCT (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.DIM_UNIDADES_ORG (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.DIM_GESAD_VEICULO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.UNIDADES_ORG_DIM (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.FAT_RAZAO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.FAT_GESAD_ABASTECIMENTO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.FATO_RAZAO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.BI_SC7_TMP (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.ODS_SPREDIO_TMP (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.TMP_SC7 (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.BI_CONTRATO_AUX (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.CONTRATO_AUX (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.BI_PARAMETROS_REGRA_PROCESSO (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.BI_DEPARA_UO_EDU_DN (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.PARAMETROS_REGRA (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.LOG_EXEC_BI_COMPRAS (ID NUMBER);
+
+          CREATE TABLE DDA_BIDW.EXEC_BI_COMPRAS_LOG (ID NUMBER);
+
+          '
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    ODS_SLOGPLETIVO:\n\
+          \      funcao: ods\n    ODS_BAW_PCN_ATIVIDADE:\n      funcao: ods\n    SLOGPLETIVO_ODS:\n      funcao: ods\n    ODS_BYSAT_DESLOCAMENTO:\n      funcao: ods_api\n\
+          \      sistema: BYSAT\n    ODS_TICKET_TRANSACAO:\n      funcao: ods_api\n      sistema: TICKET\n    API_BYSAT_DESLOCAMENTO:\n      funcao: ods_api\n   \
+          \   sistema: BYSAT\n    IIF_LG_CCT_OUT:\n      funcao: integracao\n      sistema: LG\n    IIF_LG_CCT:\n      funcao: integracao\n      sistema: LG\n   \
+          \ DIM_UNIDADES_ORG:\n      funcao: dimensao\n    DIM_GESAD_VEICULO:\n      funcao: dimensao\n    UNIDADES_ORG_DIM:\n      funcao: dimensao\n    FAT_RAZAO:\n\
+          \      funcao: fato\n    FAT_GESAD_ABASTECIMENTO:\n      funcao: fato\n    FATO_RAZAO:\n      funcao: fato\n    BI_SC7_TMP:\n      funcao: temporaria\n\
+          \    ODS_SPREDIO_TMP:\n      funcao: temporaria\n    TMP_SC7:\n      funcao: temporaria\n    BI_CONTRATO_AUX:\n      funcao: auxiliar\n    CONTRATO_AUX:\n\
+          \      funcao: auxiliar\n    BI_PARAMETROS_REGRA_PROCESSO:\n      funcao: apoio_bi\n    BI_DEPARA_UO_EDU_DN:\n      funcao: apoio_bi\n    PARAMETROS_REGRA:\n\
+          \      funcao: apoio_bi\n    LOG_EXEC_BI_COMPRAS:\n      funcao: log\n    EXEC_BI_COMPRAS_LOG:\n      funcao: log\n"
+      estados:
+        ODS_SLOGPLETIVO: conforme
+        ODS_BAW_PCN_ATIVIDADE: conforme
+        SLOGPLETIVO_ODS: divergente
+        ODS_BYSAT_DESLOCAMENTO: conforme
+        ODS_TICKET_TRANSACAO: conforme
+        API_BYSAT_DESLOCAMENTO: divergente
+        IIF_LG_CCT_OUT: conforme
+        IIF_LG_CCT: divergente
+        DIM_UNIDADES_ORG: conforme
+        DIM_GESAD_VEICULO: conforme
+        UNIDADES_ORG_DIM: divergente
+        FAT_RAZAO: conforme
+        FAT_GESAD_ABASTECIMENTO: conforme
+        FATO_RAZAO: divergente
+        BI_SC7_TMP: conforme
+        ODS_SPREDIO_TMP: conforme
+        TMP_SC7: divergente
+        BI_CONTRATO_AUX: conforme
+        CONTRATO_AUX: divergente
+        BI_PARAMETROS_REGRA_PROCESSO: conforme
+        BI_DEPARA_UO_EDU_DN: conforme
+        PARAMETROS_REGRA: divergente
+        LOG_EXEC_BI_COMPRAS: conforme
+        EXEC_BI_COMPRAS_LOG: divergente
+  ods_sufixo_s:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 4
+    casos:
+    - nome: ODS nova com sufixo _S; ODS existente é preservada
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE ODS_FCFO_S (ID NUMBER); CREATE TABLE ODS_LEGADA_S (ID NUMBER); CREATE TABLE BI_TABELA_S (ID NUMBER);
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BI\n    objetos_novos:\n    - ODS_FCFO_S\n    - BI_TABELA_S\n    objetos_existentes:\n    -\
+          \ ODS_LEGADA_S\n"
+      estados:
+        ODS_FCFO_S: divergente
+        ODS_LEGADA_S: inaplicavel
+    sem_conforme: 'A regra é uma restrição provisória (não criar ODS nova com sufixo _S): só há divergência a apontar.'
+  ods_delta:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 4
+    casos:
+    - nome: ODS delta com mapping MINUS e colunas da base
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE ODS_CLIENTES (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80), DT_INI_VIG DATE, DT_FIM_VIG DATE);
+
+          CREATE TABLE ODS_CLIENTES_M (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80));'
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_ODS_CLIENTES_MINUS]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[ORIGEM]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[DESTINO]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    ODS_CLIENTES_M:\n\
+          \      funcao: ods_delta\n  colunas_vigencia:\n    ODS_CLIENTES:\n    - DT_INI_VIG\n    - DT_FIM_VIG\n"
+      estados:
+        ODS_CLIENTES_M: conforme
+    - nome: Mapping do delta fora do padrão
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE ODS_CLIENTES (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80), DT_INI_VIG DATE, DT_FIM_VIG DATE);
+
+          CREATE TABLE ODS_CLIENTES_M (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80));'
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_CLIENTES_DELTA]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[ORIGEM]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[DESTINO]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    ODS_CLIENTES_M:\n\
+          \      funcao: ods_delta\n  colunas_vigencia:\n    ODS_CLIENTES:\n    - DT_INI_VIG\n    - DT_FIM_VIG\n"
+      estados:
+        ODS_CLIENTES_M: divergente
+    - nome: Sem o export ODI não há como concluir
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE ODS_CLIENTES (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80), DT_INI_VIG DATE, DT_FIM_VIG DATE);
+
+          CREATE TABLE ODS_CLIENTES_M (COD_CLIENTE NUMBER, NOME_CLIENTE VARCHAR2(80));'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    ODS_CLIENTES_M:\n\
+          \      funcao: ods_delta\n  colunas_vigencia:\n    ODS_CLIENTES:\n    - DT_INI_VIG\n    - DT_FIM_VIG\n"
+      estados:
+        ODS_CLIENTES_M: indeterminado
+    nota: Exige o DDL da tabela base, o export ODI do mapping e as colunas de vigência declaradas; sem eles, indeterminado.
+  coluna_funcao:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    casos:
+    - nome: Prefixo da coluna pela função declarada
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE FAT_T (COD_MUNICIPIO NUMBER, CODIGO_MUNICIPIO NUMBER, DESC_CURSO NUMBER, DESCRICAO_CURSO NUMBER, VALOR_PAGO NUMBER, VL_PAGO NUMBER,
+          NOME_ALUNO NUMBER, NM_ALUNO NUMBER, DT_EMISSAO NUMBER, DATA_EMISSAO NUMBER, QTD_ITENS NUMBER, QT_ITENS NUMBER, NUM_CONTRATO NUMBER, NR_CONTRATO NUMBER,
+          FLAG_ATIVO NUMBER, FL_ATIVO NUMBER, IDC_INDUSTRIA NUMBER, IND_INDUSTRIA NUMBER, NK_PLACA NUMBER, PLACA_ORIGEM NUMBER, SEM_FUNCAO NUMBER);
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    FAT_T:\n     \
+          \ funcao: fato\n  colunas:\n    FAT_T.COD_MUNICIPIO: codigo\n    FAT_T.CODIGO_MUNICIPIO: codigo\n    FAT_T.DESC_CURSO: descricao\n    FAT_T.DESCRICAO_CURSO:\
+          \ descricao\n    FAT_T.VALOR_PAGO: valor\n    FAT_T.VL_PAGO: valor\n    FAT_T.NOME_ALUNO: nome\n    FAT_T.NM_ALUNO: nome\n    FAT_T.DT_EMISSAO: data\n \
+          \   FAT_T.DATA_EMISSAO: data\n    FAT_T.QTD_ITENS: quantidade\n    FAT_T.QT_ITENS: quantidade\n    FAT_T.NUM_CONTRATO: numero\n    FAT_T.NR_CONTRATO: numero\n\
+          \    FAT_T.FLAG_ATIVO: flag\n    FAT_T.FL_ATIVO: flag\n    FAT_T.IDC_INDUSTRIA: indicador\n    FAT_T.IND_INDUSTRIA: indicador\n    FAT_T.NK_PLACA: chave_natural\n\
+          \    FAT_T.PLACA_ORIGEM: chave_natural\n"
+      estados:
+        FAT_T.COD_MUNICIPIO: conforme
+        FAT_T.DESC_CURSO: conforme
+        FAT_T.VALOR_PAGO: conforme
+        FAT_T.NOME_ALUNO: conforme
+        FAT_T.DT_EMISSAO: conforme
+        FAT_T.QTD_ITENS: conforme
+        FAT_T.NUM_CONTRATO: conforme
+        FAT_T.FLAG_ATIVO: conforme
+        FAT_T.IDC_INDUSTRIA: conforme
+        FAT_T.NK_PLACA: conforme
+        FAT_T.CODIGO_MUNICIPIO: divergente
+        FAT_T.DESCRICAO_CURSO: divergente
+        FAT_T.VL_PAGO: divergente
+        FAT_T.NM_ALUNO: divergente
+        FAT_T.DATA_EMISSAO: divergente
+        FAT_T.QT_ITENS: divergente
+        FAT_T.NR_CONTRATO: divergente
+        FAT_T.FL_ATIVO: divergente
+        FAT_T.IND_INDUSTRIA: divergente
+        FAT_T.PLACA_ORIGEM: divergente
+        FAT_T.SEM_FUNCAO: indeterminado
+    nota: Só avalia colunas cuja função foi declarada; colunas de ODS ficam pendentes no próprio documento (PEND-13).
+  coluna_controle:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    casos:
+    - nome: Nomes das colunas de controle
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE DIM_H (DT_CARGA DATE, DT_INI_VIG DATE, DT_FIM_VIG DATE, FLAG_ATUAL CHAR(1), DATA_CARGA DATE, FL_ATUAL CHAR(1)); CREATE TABLE DIM_SEM
+          (ID NUMBER);
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  colunas:\n    DIM_H.DT_CARGA:\
+          \ carga\n    DIM_H.DT_INI_VIG: vigencia_inicio\n    DIM_H.DT_FIM_VIG: vigencia_fim\n    DIM_H.FLAG_ATUAL: versao_atual\n    DIM_H.DATA_CARGA: carga\n  \
+          \  DIM_H.FL_ATUAL: versao_atual\n"
+      estados:
+        DIM_H.DT_CARGA: conforme
+        DIM_H.DT_INI_VIG: conforme
+        DIM_H.DT_FIM_VIG: conforme
+        DIM_H.FLAG_ATUAL: conforme
+        DIM_H.DATA_CARGA: divergente
+        DIM_H.FL_ATUAL: divergente
+    nota: Confere o nome das colunas de controle declaradas; não torna nenhuma delas obrigatória.
+  chave_dimensao:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    casos:
+    - nome: Chave primária da dimensão chama-se ID
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE DIM_CR (ID NUMBER CONSTRAINT DCR_PK PRIMARY KEY);
+
+          CREATE TABLE DIM_RUIM (SK_RUIM NUMBER CONSTRAINT DRUIM_PK PRIMARY KEY);
+
+          CREATE TABLE FAT_UMA (DCR_ID NUMBER REFERENCES DIM_CR (ID), DDCR_ID NUMBER REFERENCES DIM_CR (ID), EMPRESA_ID NUMBER REFERENCES DIM_CR (ID), DT_ID NUMBER);
+
+          CREATE TABLE FAT_DUAS (DT_ID NUMBER, DDT_SC_LIB_ID NUMBER, DATA_REF NUMBER);'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_CR:\n    \
+          \  funcao: dimensao\n      sigla: DCR\n    DIM_RUIM:\n      funcao: dimensao\n    FAT_UMA:\n      funcao: fato\n    FAT_DUAS:\n      funcao: fato\n  colunas:\n\
+          \    FAT_UMA.DT_ID: chave_data\n    FAT_DUAS.DT_ID: chave_data\n    FAT_DUAS.DDT_SC_LIB_ID: chave_data\n    FAT_DUAS.DATA_REF: chave_data\n"
+      estados:
+        DIM_CR: conforme
+        DIM_RUIM: divergente
+  chave_fato:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 5
+    casos:
+    - nome: 'Chaves da fato: D<SIGLA>_ID e DT_ID'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE DIM_CR (ID NUMBER CONSTRAINT DCR_PK PRIMARY KEY);
+
+          CREATE TABLE DIM_RUIM (SK_RUIM NUMBER CONSTRAINT DRUIM_PK PRIMARY KEY);
+
+          CREATE TABLE FAT_UMA (DCR_ID NUMBER REFERENCES DIM_CR (ID), DDCR_ID NUMBER REFERENCES DIM_CR (ID), EMPRESA_ID NUMBER REFERENCES DIM_CR (ID), DT_ID NUMBER);
+
+          CREATE TABLE FAT_DUAS (DT_ID NUMBER, DDT_SC_LIB_ID NUMBER, DATA_REF NUMBER);'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_CR:\n    \
+          \  funcao: dimensao\n      sigla: DCR\n    DIM_RUIM:\n      funcao: dimensao\n    FAT_UMA:\n      funcao: fato\n    FAT_DUAS:\n      funcao: fato\n  colunas:\n\
+          \    FAT_UMA.DT_ID: chave_data\n    FAT_DUAS.DT_ID: chave_data\n    FAT_DUAS.DDT_SC_LIB_ID: chave_data\n    FAT_DUAS.DATA_REF: chave_data\n"
+      estados:
+        FAT_UMA.DCR_ID: conforme
+        FAT_UMA.EMPRESA_ID: divergente
+        FAT_UMA.DT_ID: conforme
+        FAT_UMA.DDCR_ID: indeterminado
+        FAT_DUAS.DATA_REF: divergente
+    nota: Fato com mais de uma chave de data fica indeterminada (o documento não define a composição).
+  constraint_nome:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    casos:
+    - nome: PK, UK e CK com a sigla da tabela
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE TABLE DIM_GEST (ID NUMBER, COD_FIL NUMBER, STATUS CHAR(1),\n  CONSTRAINT DGEST_PK PRIMARY KEY (ID), CONSTRAINT DFIL_UK UNIQUE (COD_FIL),\
+          \ CONSTRAINT DGEST_STATUS_CK CHECK (STATUS IN ('S','N')));\nCREATE TABLE DIM_ERR (ID NUMBER, STATUS CHAR(1), CONSTRAINT DXX_PK PRIMARY KEY (ID), CONSTRAINT\
+          \ DERR_OUTRA_CK CHECK (STATUS IN ('S')));\nCREATE TABLE DIM_SEM_SIGLA (ID NUMBER, CONSTRAINT DSS_PK PRIMARY KEY (ID));\nCREATE TABLE DIM_PREF (ID NUMBER,\
+          \ CONSTRAINT PK_DIM_PREF PRIMARY KEY (ID));"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_GEST:\n  \
+          \    sigla: DGEST\n    DIM_ERR:\n      sigla: DERR\n"
+      estados:
+        DIM_GEST.DGEST_PK: conforme
+        DIM_GEST.DGEST_STATUS_CK: conforme
+        DIM_GEST.DFIL_UK: divergente
+        DIM_ERR.DXX_PK: divergente
+        DIM_ERR.DERR_OUTRA_CK: divergente
+        DIM_SEM_SIGLA.DSS_PK: indeterminado
+        DIM_PREF.PK_DIM_PREF: divergente
+    - nome: Exemplos do documento com a sigla declarada
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE TABLE DIM_FIL (COD NUMBER, CONSTRAINT DFIL_UK UNIQUE (COD)); CREATE TABLE DIM_CUR (STATUS CHAR(1), CONSTRAINT DCUR_STATUS_CK CHECK (STATUS
+          IN ('A')));
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_FIL:\n   \
+          \   sigla: DFIL\n    DIM_CUR:\n      sigla: DCUR\n"
+      estados:
+        DIM_FIL.DFIL_UK: conforme
+        DIM_CUR.DCUR_STATUS_CK: conforme
+    nota: Depende da sigla da tabela na declaração; sem ela, indeterminado.
+  fk_nome:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    casos:
+    - nome: FK fora do formato é apontada; exemplos do documento não são reprovados
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE TABLE DIM_CR (ID NUMBER PRIMARY KEY);\nCREATE TABLE FAT_FIN (DCR_ID NUMBER, DCLIPF_ID NUMBER, X_ID NUMBER,\n  CONSTRAINT FFIN_DCR_FK FOREIGN\
+          \ KEY (DCR_ID) REFERENCES DIM_CR (ID),\n  CONSTRAINT FRAZ_DCLIPF_ID_FK FOREIGN KEY (DCLIPF_ID) REFERENCES DIM_CR (ID),\n  CONSTRAINT REL_FIN_CR FOREIGN\
+          \ KEY (X_ID) REFERENCES DIM_CR (ID));"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        FAT_FIN.REL_FIN_CR: divergente
+        FAT_FIN.FFIN_DCR_FK: indeterminado
+        FAT_FIN.FRAZ_DCLIPF_ID_FK: indeterminado
+    sem_conforme: O documento traz dois exemplos de FK com composições diferentes (pendências PEND-04 e PEND-05). A aplicação aponta a FK que não termina em _FK,
+      mas não declara conformidade enquanto a equipe não decidir a composição.
+  constraint_explicita:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    casos:
+    - nome: Constraint sem nome ou com nome gerado (SYS_C…)
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE DIM_A (ID NUMBER PRIMARY KEY, COD NUMBER, CONSTRAINT "SYS_C0012345" UNIQUE (COD));
+
+          CREATE TABLE DIM_B (ID NUMBER, CONSTRAINT DB_PK PRIMARY KEY (ID), STATUS CHAR(1) CHECK (STATUS IN (''S'',''N'')));'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        DIM_A.: divergente
+        DIM_A.SYS_C0012345: divergente
+        DIM_B.DB_PK: conforme
+  indice_nome:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    casos:
+    - nome: 'Índice simples: <SIGLA>_<COLUNA>_I'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE DIM_UORG (ID NUMBER, COD_MASCARA_6 NUMBER, A NUMBER, B NUMBER);
+
+          CREATE INDEX DUORG_COD_MASCARA_6_I ON DIM_UORG (COD_MASCARA_6);
+
+          CREATE INDEX FAT_MC_DT_COMP_I ON FAT_MC (DT_COMP);
+
+          CREATE INDEX DUORG_A_B_I ON DIM_UORG (A, B);
+
+          CREATE INDEX IDX_UORG_A ON DIM_UORG (A);
+
+          CREATE SEQUENCE DW_DPREDIOS_SEQ; CREATE SEQUENCE ODS_SFREQUENCIA_SEQ; CREATE SEQUENCE SEQ_FATO_X; CREATE SEQUENCE SEQ_SOLTA;'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_UORG:\n  \
+          \    sigla: DUORG\n    DIM_PREDIOS:\n      funcao: dimensao\n      sigla: DPREDIOS\n    ODS_SFREQUENCIA:\n      funcao: ods\n    FAT_X:\n      funcao: fato\n\
+          \    DW_DPREDIOS_SEQ:\n      tabela: DIM_PREDIOS\n    ODS_SFREQUENCIA_SEQ:\n      tabela: ODS_SFREQUENCIA\n    SEQ_FATO_X:\n      tabela: FAT_X\n"
+      estados:
+        DUORG_COD_MASCARA_6_I: conforme
+        IDX_UORG_A: divergente
+        DUORG_A_B_I: indeterminado
+        FAT_MC_DT_COMP_I: indeterminado
+    nota: Índice composto e índice de tabela sem sigla declarada ficam indeterminados (o documento não define).
+  sequence_nome:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 6
+    casos:
+    - nome: Sequences de dimensão e de ODS (exemplos do documento)
+      artefatos:
+      - nome: ddl.sql
+        conteudo: 'CREATE TABLE DIM_UORG (ID NUMBER, COD_MASCARA_6 NUMBER, A NUMBER, B NUMBER);
+
+          CREATE INDEX DUORG_COD_MASCARA_6_I ON DIM_UORG (COD_MASCARA_6);
+
+          CREATE INDEX FAT_MC_DT_COMP_I ON FAT_MC (DT_COMP);
+
+          CREATE INDEX DUORG_A_B_I ON DIM_UORG (A, B);
+
+          CREATE INDEX IDX_UORG_A ON DIM_UORG (A);
+
+          CREATE SEQUENCE DW_DPREDIOS_SEQ; CREATE SEQUENCE ODS_SFREQUENCIA_SEQ; CREATE SEQUENCE SEQ_FATO_X; CREATE SEQUENCE SEQ_SOLTA;'
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_UORG:\n  \
+          \    sigla: DUORG\n    DIM_PREDIOS:\n      funcao: dimensao\n      sigla: DPREDIOS\n    ODS_SFREQUENCIA:\n      funcao: ods\n    FAT_X:\n      funcao: fato\n\
+          \    DW_DPREDIOS_SEQ:\n      tabela: DIM_PREDIOS\n    ODS_SFREQUENCIA_SEQ:\n      tabela: ODS_SFREQUENCIA\n    SEQ_FATO_X:\n      tabela: FAT_X\n"
+      estados:
+        DW_DPREDIOS_SEQ: conforme
+        ODS_SFREQUENCIA_SEQ: conforme
+        SEQ_FATO_X: inaplicavel
+        SEQ_SOLTA: indeterminado
+    - nome: Sequence de dimensão fora do padrão (fixture de teste)
+      artefatos:
+      - nome: ddl.sql
+        conteudo: CREATE SEQUENCE SEQ_DPREDIOS;
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    DIM_PREDIOS:\n\
+          \      funcao: dimensao\n      sigla: DPREDIOS\n    SEQ_DPREDIOS:\n      tabela: DIM_PREDIOS\n"
+      estados:
+        SEQ_DPREDIOS: divergente
+    nota: Depende de a declaração informar a tabela da sequence.
+  programa_oracle:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    casos:
+    - nome: 'Packages: BI_<ASSUNTO>_PCK'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE PACKAGE BI_COMPRAS_SUP_PCK AS PROCEDURE CARGA; END;\n/\nCREATE OR REPLACE PACKAGE PKG_COMPRAS AS PROCEDURE CARGA; END;\n/\nCREATE\
+          \ OR REPLACE PROCEDURE BI_POPULA_FATO_PRC (p_tab IN VARCHAR2, P_DATA DATE) IS\n  v_msg VARCHAR2(200);\n  V_TOTAL NUMBER;\n  l_aux NUMBER;\nBEGIN NULL; EXCEPTION\
+          \ WHEN OTHERS THEN RAISE; END;\n/\nCREATE OR REPLACE PROCEDURE PRC_CARGA_X IS BEGIN NULL; END;\n/\nCREATE OR REPLACE FUNCTION GET_NOTA_FNC RETURN NUMBER\
+          \ IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE FUNCTION FNC_GET_NOTA RETURN NUMBER IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE TRIGGER DIM_CURSO_BIU_TRG\
+          \ BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL; END;\n/\nCREATE OR REPLACE TRIGGER TRG_DIM_CURSO BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL;\
+          \ END;\n/\nCREATE OR REPLACE VIEW DDA_BIDW.BPD_PRODUCAO_EMPRESAS_VW AS SELECT 1 X FROM DUAL;\nCREATE OR REPLACE VIEW DDA_BIDW.VW_PRODUCAO AS SELECT 1 X\
+          \ FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        BI_COMPRAS_SUP_PCK: conforme
+        PKG_COMPRAS: divergente
+      parametros:
+        tipos:
+        - PACKAGE
+        - PACKAGE BODY
+    - nome: 'Procedures: <NOME>_PRC'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE PACKAGE BI_COMPRAS_SUP_PCK AS PROCEDURE CARGA; END;\n/\nCREATE OR REPLACE PACKAGE PKG_COMPRAS AS PROCEDURE CARGA; END;\n/\nCREATE\
+          \ OR REPLACE PROCEDURE BI_POPULA_FATO_PRC (p_tab IN VARCHAR2, P_DATA DATE) IS\n  v_msg VARCHAR2(200);\n  V_TOTAL NUMBER;\n  l_aux NUMBER;\nBEGIN NULL; EXCEPTION\
+          \ WHEN OTHERS THEN RAISE; END;\n/\nCREATE OR REPLACE PROCEDURE PRC_CARGA_X IS BEGIN NULL; END;\n/\nCREATE OR REPLACE FUNCTION GET_NOTA_FNC RETURN NUMBER\
+          \ IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE FUNCTION FNC_GET_NOTA RETURN NUMBER IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE TRIGGER DIM_CURSO_BIU_TRG\
+          \ BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL; END;\n/\nCREATE OR REPLACE TRIGGER TRG_DIM_CURSO BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL;\
+          \ END;\n/\nCREATE OR REPLACE VIEW DDA_BIDW.BPD_PRODUCAO_EMPRESAS_VW AS SELECT 1 X FROM DUAL;\nCREATE OR REPLACE VIEW DDA_BIDW.VW_PRODUCAO AS SELECT 1 X\
+          \ FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        BI_POPULA_FATO_PRC: conforme
+        PRC_CARGA_X: divergente
+      parametros:
+        tipos:
+        - PROCEDURE
+    - nome: 'Functions: <NOME>_FNC'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE PACKAGE BI_COMPRAS_SUP_PCK AS PROCEDURE CARGA; END;\n/\nCREATE OR REPLACE PACKAGE PKG_COMPRAS AS PROCEDURE CARGA; END;\n/\nCREATE\
+          \ OR REPLACE PROCEDURE BI_POPULA_FATO_PRC (p_tab IN VARCHAR2, P_DATA DATE) IS\n  v_msg VARCHAR2(200);\n  V_TOTAL NUMBER;\n  l_aux NUMBER;\nBEGIN NULL; EXCEPTION\
+          \ WHEN OTHERS THEN RAISE; END;\n/\nCREATE OR REPLACE PROCEDURE PRC_CARGA_X IS BEGIN NULL; END;\n/\nCREATE OR REPLACE FUNCTION GET_NOTA_FNC RETURN NUMBER\
+          \ IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE FUNCTION FNC_GET_NOTA RETURN NUMBER IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE TRIGGER DIM_CURSO_BIU_TRG\
+          \ BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL; END;\n/\nCREATE OR REPLACE TRIGGER TRG_DIM_CURSO BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL;\
+          \ END;\n/\nCREATE OR REPLACE VIEW DDA_BIDW.BPD_PRODUCAO_EMPRESAS_VW AS SELECT 1 X FROM DUAL;\nCREATE OR REPLACE VIEW DDA_BIDW.VW_PRODUCAO AS SELECT 1 X\
+          \ FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        GET_NOTA_FNC: conforme
+        FNC_GET_NOTA: divergente
+      parametros:
+        tipos:
+        - FUNCTION
+    - nome: 'Triggers: <NOME>_TRG (fixture de teste: o documento não traz exemplo de trigger)'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE PACKAGE BI_COMPRAS_SUP_PCK AS PROCEDURE CARGA; END;\n/\nCREATE OR REPLACE PACKAGE PKG_COMPRAS AS PROCEDURE CARGA; END;\n/\nCREATE\
+          \ OR REPLACE PROCEDURE BI_POPULA_FATO_PRC (p_tab IN VARCHAR2, P_DATA DATE) IS\n  v_msg VARCHAR2(200);\n  V_TOTAL NUMBER;\n  l_aux NUMBER;\nBEGIN NULL; EXCEPTION\
+          \ WHEN OTHERS THEN RAISE; END;\n/\nCREATE OR REPLACE PROCEDURE PRC_CARGA_X IS BEGIN NULL; END;\n/\nCREATE OR REPLACE FUNCTION GET_NOTA_FNC RETURN NUMBER\
+          \ IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE FUNCTION FNC_GET_NOTA RETURN NUMBER IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE TRIGGER DIM_CURSO_BIU_TRG\
+          \ BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL; END;\n/\nCREATE OR REPLACE TRIGGER TRG_DIM_CURSO BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL;\
+          \ END;\n/\nCREATE OR REPLACE VIEW DDA_BIDW.BPD_PRODUCAO_EMPRESAS_VW AS SELECT 1 X FROM DUAL;\nCREATE OR REPLACE VIEW DDA_BIDW.VW_PRODUCAO AS SELECT 1 X\
+          \ FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        DIM_CURSO_BIU_TRG: conforme
+        TRG_DIM_CURSO: divergente
+      parametros:
+        tipos:
+        - TRIGGER
+  view_nome:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    casos:
+    - nome: Views do DDA_BI, DDA_BIDW e DDA_IIF terminam em _VW
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE PACKAGE BI_COMPRAS_SUP_PCK AS PROCEDURE CARGA; END;\n/\nCREATE OR REPLACE PACKAGE PKG_COMPRAS AS PROCEDURE CARGA; END;\n/\nCREATE\
+          \ OR REPLACE PROCEDURE BI_POPULA_FATO_PRC (p_tab IN VARCHAR2, P_DATA DATE) IS\n  v_msg VARCHAR2(200);\n  V_TOTAL NUMBER;\n  l_aux NUMBER;\nBEGIN NULL; EXCEPTION\
+          \ WHEN OTHERS THEN RAISE; END;\n/\nCREATE OR REPLACE PROCEDURE PRC_CARGA_X IS BEGIN NULL; END;\n/\nCREATE OR REPLACE FUNCTION GET_NOTA_FNC RETURN NUMBER\
+          \ IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE FUNCTION FNC_GET_NOTA RETURN NUMBER IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE TRIGGER DIM_CURSO_BIU_TRG\
+          \ BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL; END;\n/\nCREATE OR REPLACE TRIGGER TRG_DIM_CURSO BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL;\
+          \ END;\n/\nCREATE OR REPLACE VIEW DDA_BIDW.BPD_PRODUCAO_EMPRESAS_VW AS SELECT 1 X FROM DUAL;\nCREATE OR REPLACE VIEW DDA_BIDW.VW_PRODUCAO AS SELECT 1 X\
+          \ FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        BPD_PRODUCAO_EMPRESAS_VW: conforme
+        VW_PRODUCAO: divergente
+    nota: Não avalia views do DDA_SSBI (ORA-NOM-013); sem schema informado, indeterminado.
+  plsql_identificador:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    casos:
+    - nome: Variáveis v_ e parâmetros p_
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE PACKAGE BI_COMPRAS_SUP_PCK AS PROCEDURE CARGA; END;\n/\nCREATE OR REPLACE PACKAGE PKG_COMPRAS AS PROCEDURE CARGA; END;\n/\nCREATE\
+          \ OR REPLACE PROCEDURE BI_POPULA_FATO_PRC (p_tab IN VARCHAR2, P_DATA DATE) IS\n  v_msg VARCHAR2(200);\n  V_TOTAL NUMBER;\n  l_aux NUMBER;\nBEGIN NULL; EXCEPTION\
+          \ WHEN OTHERS THEN RAISE; END;\n/\nCREATE OR REPLACE PROCEDURE PRC_CARGA_X IS BEGIN NULL; END;\n/\nCREATE OR REPLACE FUNCTION GET_NOTA_FNC RETURN NUMBER\
+          \ IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE FUNCTION FNC_GET_NOTA RETURN NUMBER IS BEGIN RETURN 1; END;\n/\nCREATE OR REPLACE TRIGGER DIM_CURSO_BIU_TRG\
+          \ BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL; END;\n/\nCREATE OR REPLACE TRIGGER TRG_DIM_CURSO BEFORE INSERT ON DIM_CURSO FOR EACH ROW BEGIN NULL;\
+          \ END;\n/\nCREATE OR REPLACE VIEW DDA_BIDW.BPD_PRODUCAO_EMPRESAS_VW AS SELECT 1 X FROM DUAL;\nCREATE OR REPLACE VIEW DDA_BIDW.VW_PRODUCAO AS SELECT 1 X\
+          \ FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        v_msg: conforme
+        p_tab: conforme
+        l_aux: divergente
+        V_TOTAL: indeterminado
+        P_DATA: indeterminado
+    nota: 'Identificadores em maiúsculas (V_, P_) ficam indeterminados: a caixa é pendência do documento (PEND-10).'
+  view_ssbi_nome:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 7
+    casos:
+    - nome: 'Views de consumo: SSBI_<DIM ou FAT>_<NOME>_VW, sem CLEANED'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_UNIDADES_ORG_VW AS\n  SELECT U.ID, U.DUORG_NIVEL_1 AS \"UO Nível 1\", U.DCR_COD AS \"CR Cód. Estruturado\
+          \ Nível 2\", U.DT_LANC AS \"Data de Lançamento\",\n         U.VALOR AS \"Valor Crédito\", U.SITUACAO \"Situação Empresa\", U.DCR_CODIGO_1 AS \"CR Código\
+          \ 1\", U.CNAE AS \"Cód. CNAE\",\n         U.X AS \"Código Município\", U.Y AS \"Qtd. Alunos\", U.Z AS \"Descricao Serviço\", U.W AS \"Dt. Abertura\", U.K\
+          \ AS \"Vlr. Mensal\",\n         U.N AS \"Nº Empregados\", U.M AS \"Cod Município\", U.DCR_CODIGO_1, U.DCR_ID AS ID_ORIGEM, U.Q AS VALOR_TECNICO,\n     \
+          \    U.R AS \"Descrição do Serviço\", U.S AS \"Data da Baixa\", U.T AS \"Total_Geral\"\n  FROM DDA_BIDW.DIM_UNIDADES_ORG U;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_CR_VW\
+          \ AS SELECT C.DCR_ID FROM DDA_BIDW.DIM_CENTROS_RESP C;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_FAT_RAZAO_VW AS SELECT F.DCR_ID, F.DEMP_ID, F.DT_ID FROM DDA_BIDW.FAT_RAZAO\
+          \ F;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_X_CLEANED_VW AS SELECT 1 ID FROM DUAL;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_LEGADA_CLEANED_VW AS SELECT\
+          \ 1 ID FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n    objetos_existentes:\n    -\
+          \ SSBI_DIM_LEGADA_CLEANED_VW\n  ssbi:\n    SSBI_DIM_UNIDADES_ORG_VW:\n      colunas:\n        ID:\n          categoria: chave\n          chave_dimensao:\
+          \ true\n        UO Nível 1:\n          categoria: hierarquia\n          sigla_negocio: UO\n        CR Cód. Estruturado Nível 2:\n          categoria: hierarquia\n\
+          \          sigla_negocio: CR\n        DCR_CODIGO_1:\n          categoria: tecnica\n      colunas_usadas:\n      - ID\n      - UO Nível 1\n      colunas_nao_usadas:\n\
+          \      - Valor Crédito\n    SSBI_DIM_CR_VW:\n      colunas:\n        DCR_ID:\n          categoria: chave\n          chave_dimensao: true\n    SSBI_FAT_RAZAO_VW:\n\
+          \      colunas:\n        DCR_ID:\n          categoria: chave\n        DEMP_ID:\n          categoria: chave\n        DT_ID:\n          categoria: chave\n"
+      estados:
+        SSBI_DIM_UNIDADES_ORG_VW: conforme
+        SSBI_DIM_X_CLEANED_VW: divergente
+        SSBI_DIM_LEGADA_CLEANED_VW: inaplicavel
+    nota: View de consumo que não é DIM nem FAT fica indeterminada (caso sem enquadramento no documento).
+  ssbi_colunas:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 8
+    casos:
+    - nome: 'Colunas das views do DDA_SSBI: nome de negócio, chaves técnicas'
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_UNIDADES_ORG_VW AS\n  SELECT U.ID, U.DUORG_NIVEL_1 AS \"UO Nível 1\", U.DCR_COD AS \"CR Cód. Estruturado\
+          \ Nível 2\", U.DT_LANC AS \"Data de Lançamento\",\n         U.VALOR AS \"Valor Crédito\", U.SITUACAO \"Situação Empresa\", U.DCR_CODIGO_1 AS \"CR Código\
+          \ 1\", U.CNAE AS \"Cód. CNAE\",\n         U.X AS \"Código Município\", U.Y AS \"Qtd. Alunos\", U.Z AS \"Descricao Serviço\", U.W AS \"Dt. Abertura\", U.K\
+          \ AS \"Vlr. Mensal\",\n         U.N AS \"Nº Empregados\", U.M AS \"Cod Município\", U.DCR_CODIGO_1, U.DCR_ID AS ID_ORIGEM, U.Q AS VALOR_TECNICO,\n     \
+          \    U.R AS \"Descrição do Serviço\", U.S AS \"Data da Baixa\", U.T AS \"Total_Geral\"\n  FROM DDA_BIDW.DIM_UNIDADES_ORG U;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_CR_VW\
+          \ AS SELECT C.DCR_ID FROM DDA_BIDW.DIM_CENTROS_RESP C;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_FAT_RAZAO_VW AS SELECT F.DCR_ID, F.DEMP_ID, F.DT_ID FROM DDA_BIDW.FAT_RAZAO\
+          \ F;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_X_CLEANED_VW AS SELECT 1 ID FROM DUAL;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_LEGADA_CLEANED_VW AS SELECT\
+          \ 1 ID FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n    objetos_existentes:\n    -\
+          \ SSBI_DIM_LEGADA_CLEANED_VW\n  ssbi:\n    SSBI_DIM_UNIDADES_ORG_VW:\n      colunas:\n        ID:\n          categoria: chave\n          chave_dimensao:\
+          \ true\n        UO Nível 1:\n          categoria: hierarquia\n          sigla_negocio: UO\n        CR Cód. Estruturado Nível 2:\n          categoria: hierarquia\n\
+          \          sigla_negocio: CR\n        DCR_CODIGO_1:\n          categoria: tecnica\n      colunas_usadas:\n      - ID\n      - UO Nível 1\n      colunas_nao_usadas:\n\
+          \      - Valor Crédito\n    SSBI_DIM_CR_VW:\n      colunas:\n        DCR_ID:\n          categoria: chave\n          chave_dimensao: true\n    SSBI_FAT_RAZAO_VW:\n\
+          \      colunas:\n        DCR_ID:\n          categoria: chave\n        DEMP_ID:\n          categoria: chave\n        DT_ID:\n          categoria: chave\n"
+      estados:
+        SSBI_DIM_UNIDADES_ORG_VW.ID: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.UO Nível 1: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Data de Lançamento: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Valor Crédito: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Descrição do Serviço: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Total_Geral: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.DCR_CODIGO_1: indeterminado
+        SSBI_FAT_RAZAO_VW.DCR_ID: conforme
+    nota: Depende de a declaração classificar as colunas (chave, hierarquia, técnica); há pendências no documento (PEND-08, PEND-12).
+  ssbi_vocabulario:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 8
+    casos:
+    - nome: Vocabulário das colunas expostas
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_UNIDADES_ORG_VW AS\n  SELECT U.ID, U.DUORG_NIVEL_1 AS \"UO Nível 1\", U.DCR_COD AS \"CR Cód. Estruturado\
+          \ Nível 2\", U.DT_LANC AS \"Data de Lançamento\",\n         U.VALOR AS \"Valor Crédito\", U.SITUACAO \"Situação Empresa\", U.DCR_CODIGO_1 AS \"CR Código\
+          \ 1\", U.CNAE AS \"Cód. CNAE\",\n         U.X AS \"Código Município\", U.Y AS \"Qtd. Alunos\", U.Z AS \"Descricao Serviço\", U.W AS \"Dt. Abertura\", U.K\
+          \ AS \"Vlr. Mensal\",\n         U.N AS \"Nº Empregados\", U.M AS \"Cod Município\", U.DCR_CODIGO_1, U.DCR_ID AS ID_ORIGEM, U.Q AS VALOR_TECNICO,\n     \
+          \    U.R AS \"Descrição do Serviço\", U.S AS \"Data da Baixa\", U.T AS \"Total_Geral\"\n  FROM DDA_BIDW.DIM_UNIDADES_ORG U;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_CR_VW\
+          \ AS SELECT C.DCR_ID FROM DDA_BIDW.DIM_CENTROS_RESP C;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_FAT_RAZAO_VW AS SELECT F.DCR_ID, F.DEMP_ID, F.DT_ID FROM DDA_BIDW.FAT_RAZAO\
+          \ F;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_X_CLEANED_VW AS SELECT 1 ID FROM DUAL;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_LEGADA_CLEANED_VW AS SELECT\
+          \ 1 ID FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n    objetos_existentes:\n    -\
+          \ SSBI_DIM_LEGADA_CLEANED_VW\n  ssbi:\n    SSBI_DIM_UNIDADES_ORG_VW:\n      colunas:\n        ID:\n          categoria: chave\n          chave_dimensao:\
+          \ true\n        UO Nível 1:\n          categoria: hierarquia\n          sigla_negocio: UO\n        CR Cód. Estruturado Nível 2:\n          categoria: hierarquia\n\
+          \          sigla_negocio: CR\n        DCR_CODIGO_1:\n          categoria: tecnica\n      colunas_usadas:\n      - ID\n      - UO Nível 1\n      colunas_nao_usadas:\n\
+          \      - Valor Crédito\n    SSBI_DIM_CR_VW:\n      colunas:\n        DCR_ID:\n          categoria: chave\n          chave_dimensao: true\n    SSBI_FAT_RAZAO_VW:\n\
+          \      colunas:\n        DCR_ID:\n          categoria: chave\n        DEMP_ID:\n          categoria: chave\n        DT_ID:\n          categoria: chave\n"
+      estados:
+        SSBI_DIM_UNIDADES_ORG_VW.Código Município: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Qtd. Alunos: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Descricao Serviço: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Dt. Abertura: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Vlr. Mensal: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Nº Empregados: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Cod Município: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Cód. CNAE: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Data de Lançamento: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Valor Crédito: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Descrição do Serviço: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.CR Código 1: indeterminado
+  ssbi_uso:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 8
+    casos:
+    - nome: Só entram as colunas usadas no relatório
+      artefatos:
+      - nome: ddl.sql
+        conteudo: "CREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_UNIDADES_ORG_VW AS\n  SELECT U.ID, U.DUORG_NIVEL_1 AS \"UO Nível 1\", U.DCR_COD AS \"CR Cód. Estruturado\
+          \ Nível 2\", U.DT_LANC AS \"Data de Lançamento\",\n         U.VALOR AS \"Valor Crédito\", U.SITUACAO \"Situação Empresa\", U.DCR_CODIGO_1 AS \"CR Código\
+          \ 1\", U.CNAE AS \"Cód. CNAE\",\n         U.X AS \"Código Município\", U.Y AS \"Qtd. Alunos\", U.Z AS \"Descricao Serviço\", U.W AS \"Dt. Abertura\", U.K\
+          \ AS \"Vlr. Mensal\",\n         U.N AS \"Nº Empregados\", U.M AS \"Cod Município\", U.DCR_CODIGO_1, U.DCR_ID AS ID_ORIGEM, U.Q AS VALOR_TECNICO,\n     \
+          \    U.R AS \"Descrição do Serviço\", U.S AS \"Data da Baixa\", U.T AS \"Total_Geral\"\n  FROM DDA_BIDW.DIM_UNIDADES_ORG U;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_CR_VW\
+          \ AS SELECT C.DCR_ID FROM DDA_BIDW.DIM_CENTROS_RESP C;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_FAT_RAZAO_VW AS SELECT F.DCR_ID, F.DEMP_ID, F.DT_ID FROM DDA_BIDW.FAT_RAZAO\
+          \ F;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_X_CLEANED_VW AS SELECT 1 ID FROM DUAL;\nCREATE OR REPLACE VIEW DDA_SSBI.SSBI_DIM_LEGADA_CLEANED_VW AS SELECT\
+          \ 1 ID FROM DUAL;\n"
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n    objetos_existentes:\n    -\
+          \ SSBI_DIM_LEGADA_CLEANED_VW\n  ssbi:\n    SSBI_DIM_UNIDADES_ORG_VW:\n      colunas:\n        ID:\n          categoria: chave\n          chave_dimensao:\
+          \ true\n        UO Nível 1:\n          categoria: hierarquia\n          sigla_negocio: UO\n        CR Cód. Estruturado Nível 2:\n          categoria: hierarquia\n\
+          \          sigla_negocio: CR\n        DCR_CODIGO_1:\n          categoria: tecnica\n      colunas_usadas:\n      - ID\n      - UO Nível 1\n      colunas_nao_usadas:\n\
+          \      - Valor Crédito\n    SSBI_DIM_CR_VW:\n      colunas:\n        DCR_ID:\n          categoria: chave\n          chave_dimensao: true\n    SSBI_FAT_RAZAO_VW:\n\
+          \      colunas:\n        DCR_ID:\n          categoria: chave\n        DEMP_ID:\n          categoria: chave\n        DT_ID:\n          categoria: chave\n"
+      estados:
+        SSBI_DIM_UNIDADES_ORG_VW.ID: conforme
+        SSBI_DIM_UNIDADES_ORG_VW.Valor Crédito: divergente
+        SSBI_DIM_UNIDADES_ORG_VW.Situação Empresa: indeterminado
+    nota: Só conclui para as colunas que a declaração lista como usadas ou não usadas no relatório.
+  odi_projeto:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Projeto ODI: PRJ_<BI, INTEGRACAO ou REPLICACAO>_<ASSUNTO>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
+          name="ProjectName" type="java.lang.String"><![CDATA[PRJ_BI_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName"
+          type="java.lang.String"><![CDATA[PRJ_INTEGRACAO_SGE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_REPLICACAO_RM]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_DW_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field
+          name="FolderName" type="java.lang.String"><![CDATA[DIMENSOES]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName"
+          type="java.lang.String"><![CDATA[FATOS]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName" type="java.lang.String"><![CDATA[Primeira
+          Pasta]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_DDA_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[LP_ODS_DIARIA]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIARIA]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_GESAD_VEICULO]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field name="IsTarget"
+          type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_VEICULO]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_SGE_ALUNOS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[IIF_SGE_ALUNOS_IN]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_ODS_CLIENTES_MINUS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_ALUNOS]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    MAP_SGE_ALUNOS:\n\
+          \      tipo_mapping: integracao\n      sistema: SGE\n"
+      estados:
+        PRJ_BI_TRANSPORTE: conforme
+        PRJ_INTEGRACAO_SGE: conforme
+        PRJ_REPLICACAO_RM: conforme
+        PRJ_DW_TRANSPORTE: divergente
+  odi_pasta:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: Pasta ODI com nome do assunto
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
+          name="ProjectName" type="java.lang.String"><![CDATA[PRJ_BI_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName"
+          type="java.lang.String"><![CDATA[PRJ_INTEGRACAO_SGE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_REPLICACAO_RM]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_DW_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field
+          name="FolderName" type="java.lang.String"><![CDATA[DIMENSOES]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName"
+          type="java.lang.String"><![CDATA[FATOS]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName" type="java.lang.String"><![CDATA[Primeira
+          Pasta]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_DDA_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[LP_ODS_DIARIA]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIARIA]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_GESAD_VEICULO]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field name="IsTarget"
+          type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_VEICULO]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_SGE_ALUNOS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[IIF_SGE_ALUNOS_IN]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_ODS_CLIENTES_MINUS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_ALUNOS]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    MAP_SGE_ALUNOS:\n\
+          \      tipo_mapping: integracao\n      sistema: SGE\n"
+      estados:
+        DIMENSOES: conforme
+        FATOS: conforme
+        Primeira Pasta: divergente
+  odi_modelo:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Modelo ODI: MOD_<SCHEMA>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
+          name="ProjectName" type="java.lang.String"><![CDATA[PRJ_BI_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName"
+          type="java.lang.String"><![CDATA[PRJ_INTEGRACAO_SGE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_REPLICACAO_RM]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_DW_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field
+          name="FolderName" type="java.lang.String"><![CDATA[DIMENSOES]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName"
+          type="java.lang.String"><![CDATA[FATOS]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName" type="java.lang.String"><![CDATA[Primeira
+          Pasta]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_DDA_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[LP_ODS_DIARIA]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIARIA]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_GESAD_VEICULO]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field name="IsTarget"
+          type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_VEICULO]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_SGE_ALUNOS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[IIF_SGE_ALUNOS_IN]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_ODS_CLIENTES_MINUS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_ALUNOS]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    MAP_SGE_ALUNOS:\n\
+          \      tipo_mapping: integracao\n      sistema: SGE\n"
+      estados:
+        MOD_DDA_BIDW: conforme
+        MOD_BIDW: divergente
+  odi_loadplan:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Load Plan ODI: LP_<NOME>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
+          name="ProjectName" type="java.lang.String"><![CDATA[PRJ_BI_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName"
+          type="java.lang.String"><![CDATA[PRJ_INTEGRACAO_SGE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_REPLICACAO_RM]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_DW_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field
+          name="FolderName" type="java.lang.String"><![CDATA[DIMENSOES]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName"
+          type="java.lang.String"><![CDATA[FATOS]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName" type="java.lang.String"><![CDATA[Primeira
+          Pasta]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_DDA_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[LP_ODS_DIARIA]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIARIA]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_GESAD_VEICULO]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field name="IsTarget"
+          type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_VEICULO]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_SGE_ALUNOS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[IIF_SGE_ALUNOS_IN]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_ODS_CLIENTES_MINUS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_ALUNOS]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    MAP_SGE_ALUNOS:\n\
+          \      tipo_mapping: integracao\n      sistema: SGE\n"
+      estados:
+        LP_ODS_DIARIA: conforme
+        CARGA_DIARIA: divergente
+  odi_mapping:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Mappings: MAP_<DIM ou FAT>_<DESTINO> e MAP_<SISTEMA>_<NOME>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field
+          name="ProjectName" type="java.lang.String"><![CDATA[PRJ_BI_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName"
+          type="java.lang.String"><![CDATA[PRJ_INTEGRACAO_SGE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_REPLICACAO_RM]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpProject"><Field name="ProjectName" type="java.lang.String"><![CDATA[PRJ_DW_TRANSPORTE]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field
+          name="FolderName" type="java.lang.String"><![CDATA[DIMENSOES]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName"
+          type="java.lang.String"><![CDATA[FATOS]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpFolder"><Field name="FolderName" type="java.lang.String"><![CDATA[Primeira
+          Pasta]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_DDA_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpModel"><Field name="ModName" type="java.lang.String"><![CDATA[MOD_BIDW]]></Field><Field
+          name="LschemaName" type="java.lang.String"><![CDATA[DDA_BIDW]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[LP_ODS_DIARIA]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpLoadPlan"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_DIARIA]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field
+          name="Name" type="java.lang.String"><![CDATA[MAP_DIM_GESAD_VEICULO]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name"
+          type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field name="IsTarget"
+          type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_FAT_VEICULO]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[DIM_GESAD_VEICULO]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_SGE_ALUNOS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[IIF_SGE_ALUNOS_IN]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[MAP_ODS_CLIENTES_MINUS]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpMapComp"><Field name="Name" type="java.lang.String"><![CDATA[T]]></Field><Field name="BoundObjectName" type="java.lang.String"><![CDATA[ODS_CLIENTES_M]]></Field><Field
+          name="IsTarget" type="java.lang.String"><![CDATA[1]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpMapping"><Field name="Name" type="java.lang.String"><![CDATA[CARGA_ALUNOS]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n  objetos:\n    MAP_SGE_ALUNOS:\n\
+          \      tipo_mapping: integracao\n      sistema: SGE\n"
+      estados:
+        MAP_SGE_ALUNOS: conforme
+        MAP_FAT_VEICULO: divergente
+        CARGA_ALUNOS: divergente
+        MAP_DIM_GESAD_VEICULO: indeterminado
+        MAP_ODS_CLIENTES_MINUS: inaplicavel
+    nota: 'Mapping de DW: a composição depois de MAP_<DIM ou FAT>_ é pendência do documento (PEND-06).'
+  odi_procedure:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Procedures ODI: PRC_<NOME>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpTrt"><Field
+          name="TrtName" type="java.lang.String"><![CDATA[PRC_TRUNCATE_FATO]]></Field><Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpTrt"><Field name="TrtName" type="java.lang.String"><![CDATA[BI_X_PRC]]></Field><Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpPackage"><Field name="PackName" type="java.lang.String"><![CDATA[PKG_FAT_GESAD]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpPackage"><Field
+          name="PackName" type="java.lang.String"><![CDATA[BI_GESAD_PCK]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpVar"><Field name="VarName" type="java.lang.String"><![CDATA[V_DT_CORTE]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpVar"><Field name="VarName" type="java.lang.String"><![CDATA[v_data_corte]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpVar"><Field
+          name="VarName" type="java.lang.String"><![CDATA[VAR_DT_CORTE]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        PRC_TRUNCATE_FATO: conforme
+        BI_X_PRC: divergente
+  odi_package:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Packages ODI: PKG_<NOME>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpTrt"><Field
+          name="TrtName" type="java.lang.String"><![CDATA[PRC_TRUNCATE_FATO]]></Field><Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpTrt"><Field name="TrtName" type="java.lang.String"><![CDATA[BI_X_PRC]]></Field><Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpPackage"><Field name="PackName" type="java.lang.String"><![CDATA[PKG_FAT_GESAD]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpPackage"><Field
+          name="PackName" type="java.lang.String"><![CDATA[BI_GESAD_PCK]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpVar"><Field name="VarName" type="java.lang.String"><![CDATA[V_DT_CORTE]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpVar"><Field name="VarName" type="java.lang.String"><![CDATA[v_data_corte]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpVar"><Field
+          name="VarName" type="java.lang.String"><![CDATA[VAR_DT_CORTE]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        PKG_FAT_GESAD: conforme
+        BI_GESAD_PCK: divergente
+  odi_variavel:
+    fonte: Padrão de Nomenclatura · ODI e Oracle — proposta v0.1, seção 9
+    casos:
+    - nome: 'Variáveis ODI: V_<NOME>'
+      artefatos:
+      - nome: export.xml
+        conteudo: <?xml version="1.0" encoding="UTF-8"?><!-- ARTEFATO SINTETICO --><SunopsisExport><Admin RepositoryVersion="05.02.02.09"/><Object class="com.sunopsis.dwg.dbobj.SnpTrt"><Field
+          name="TrtName" type="java.lang.String"><![CDATA[PRC_TRUNCATE_FATO]]></Field><Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpTrt"><Field name="TrtName" type="java.lang.String"><![CDATA[BI_X_PRC]]></Field><Field name="TrtType" type="java.lang.String"><![CDATA[U]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpPackage"><Field name="PackName" type="java.lang.String"><![CDATA[PKG_FAT_GESAD]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpPackage"><Field
+          name="PackName" type="java.lang.String"><![CDATA[BI_GESAD_PCK]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpVar"><Field name="VarName" type="java.lang.String"><![CDATA[V_DT_CORTE]]></Field></Object><Object
+          class="com.sunopsis.dwg.dbobj.SnpVar"><Field name="VarName" type="java.lang.String"><![CDATA[v_data_corte]]></Field></Object><Object class="com.sunopsis.dwg.dbobj.SnpVar"><Field
+          name="VarName" type="java.lang.String"><![CDATA[VAR_DT_CORTE]]></Field></Object></SunopsisExport>
+      - nome: nomenclatura.yaml
+        conteudo: "nomenclatura_qa:\n  escopo:\n    schema_padrao: DDA_BIDW\n    artefatos_novos:\n    - ddl.sql\n    - export.xml\n"
+      estados:
+        V_DT_CORTE: conforme
+        v_data_corte: divergente
+        VAR_DT_CORTE: divergente
+diagnosticos:
+  DIAG-MOD-001:
+    descricao: Tabela persistente sem chave primária
+    casos:
+    - nome: Tabela com chave primária
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: CREATE TABLE DIM_SINTETICA (ID NUMBER, NOME VARCHAR2(50), CONSTRAINT DSINT_PK PRIMARY KEY (ID));
+    - nome: Tabela sem chave primária é apontada
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE TABLE DIM_SINTETICA (ID NUMBER, CONSTRAINT DSINT_PK PRIMARY KEY (ID));
+
+          CREATE TABLE FAT_SEM_PK (ID NUMBER, VALOR NUMBER);'
+      objetos:
+      - FAT_SEM_PK
+  DIAG-PLSQL-001:
+    descricao: Exceção silenciada (WHEN OTHERS THEN NULL)
+    casos:
+    - nome: Exceção tratada e relançada
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_TRATA IS BEGIN NULL; EXCEPTION WHEN OTHERS THEN RAISE; END;
+
+          /'
+    - nome: WHEN OTHERS THEN NULL é apontado
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_SILENCIA IS BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END;
+
+          /'
+      objetos:
+      - PRC_SILENCIA
+  DIAG-PLSQL-003:
+    descricao: COMMIT dentro de LOOP
+    casos:
+    - nome: COMMIT fora do laço
+      tipo: positivo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_LOTE IS BEGIN FOR R IN (SELECT 1 X FROM DUAL) LOOP NULL; END LOOP; COMMIT; END;
+
+          /'
+    - nome: COMMIT dentro do laço é apontado
+      tipo: negativo
+      artefatos:
+      - nome: amostra.sql
+        conteudo: 'CREATE OR REPLACE PROCEDURE PRC_LINHA_A_LINHA IS BEGIN FOR R IN (SELECT 1 X FROM DUAL) LOOP UPDATE T_SINT SET A = 1; COMMIT; END LOOP; END;
+
+          /'
+      objetos:
+      - PRC_LINHA_A_LINHA
