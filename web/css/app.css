@@ -131,6 +131,8 @@ code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
 .side-collapse svg { width: 18px; height: 18px; flex: 0 0 18px; transition: transform .18s ease; }
 #menu { padding: 0 10px 10px; overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; }
 .menu-group { font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); padding: 16px 10px 5px; font-weight: 700; white-space: nowrap; }
+.menu-group-advanced { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+.hero-note { color: var(--muted); font-size: 12px; margin: 12px 0 0; max-width: 72ch; }
 .menu-item { display: flex; align-items: center; gap: 11px; padding: 7px 10px; border-radius: 8px; color: var(--text); white-space: nowrap;
   font-size: 13.5px; margin-bottom: 2px; transition: background .12s, color .12s; }
 .menu-item:hover { background: var(--surface-3); text-decoration: none; }

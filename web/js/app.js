@@ -38,27 +38,31 @@ const ROTAS = [
   { grupo: 'Trabalho' },
   { id: 'dashboard', t: 'Início', m: dashboard },
   { id: 'upload', t: 'Enviar arquivos', m: upload },
-  { id: 'busca-local', t: 'Busca local', m: buscaLocal },
+  { id: 'busca-local', t: 'Busca local', m: buscaLocal, oculto: true },
   { grupo: 'Resultados da análise' },
   { id: 'qa', t: 'Quality Assurance', m: qa },
-  { id: 'documentacao', t: 'Documentação Técnica', m: documentacao },
-  { id: 'DW', t: 'Análise de artefatos DW', m: DW },
-  { id: 'ETL', t: 'Análise de ETL', m: ETL },
+  { id: 'documentacao', t: 'Documentação Técnica', m: documentacao, oculto: true },
+  { id: 'DW', t: 'Análise de artefatos DW', m: DW, oculto: true },
+  { id: 'ETL', t: 'Análise de ETL', m: ETL, oculto: true },
   { id: 'historico', t: 'Histórico de Análises', m: historico },
   // Área única "Padrões e Regras": três seções integradas (as rotas #/padroes e #/descoberta são as de sempre).
-  { grupo: 'Padrões e Regras' },
-  { id: 'governanca', t: 'Visão Geral', m: governanca },
-  { id: 'padroes', t: 'Catálogo de Regras', m: { render: governanca.renderCatalogo } },
-  { id: 'descoberta', t: 'Descoberta de Padrões', m: descoberta },
-  { id: 'como-funciona', t: 'Como funciona', m: { render: governanca.renderComoFunciona } },
-  { grupo: 'Sistema' },
-  { id: 'configuracoes', t: 'Configurações locais', m: configuracoes },
+  { grupo: 'Padrões e Regras', oculto: true },
+  { id: 'governanca', t: 'Visão Geral', m: governanca, oculto: true },
+  { id: 'padroes', t: 'Catálogo de Regras', m: { render: governanca.renderCatalogo }, oculto: true },
+  { id: 'descoberta', t: 'Descoberta de Padrões', m: descoberta, oculto: true },
+  { id: 'como-funciona', t: 'Como funciona', m: { render: governanca.renderComoFunciona }, oculto: true },
+  { grupo: 'Sistema', oculto: true },
+  { id: 'configuracoes', t: 'Configurações locais', m: configuracoes, oculto: true },
 ];
 
 function montarMenu() {
-  document.getElementById('menu').innerHTML = ROTAS.filter(r => !r.oculto).map(r => r.grupo
+  const principais = ROTAS.filter(r => !r.oculto);
+  const avancados = ROTAS.filter(r => r.oculto && r.id);
+  const link = (r) => `<a class="menu-item" href="#/${r.id}" data-rota="${r.id}">${ICONES[r.id]}<span>${esc(r.t)}</span></a>`;
+  document.getElementById('menu').innerHTML = principais.map(r => r.grupo
     ? `<div class="menu-group">${esc(r.grupo)}</div>`
-    : `<a class="menu-item" href="#/${r.id}" data-rota="${r.id}">${ICONES[r.id]}<span>${esc(r.t)}</span></a>`).join('');
+    : link(r)).join('')
+    + `<div class="menu-group menu-group-advanced">Recursos avançados</div>${avancados.map(link).join('')}`;
   document.querySelectorAll('#menu svg').forEach(s => s.setAttribute('aria-hidden', 'true'));
 }
 

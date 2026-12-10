@@ -132,13 +132,13 @@ function hero(d, cfg, projetoAtual) {
       <h2>Engenharia de Dados | QA Local</h2>
       <p class="hero-lead">Análise técnica, documentação e validação de cargas DW e ETL.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#/projetos">${ICO.projeto} Criar projeto</a>
-        <a class="btn" href="#/upload">${ICO.upload} Enviar arquivos</a>
-        <a class="btn" href="#/qa">${ICO.play} Executar análise</a>
-        <a class="btn" href="#/qa">${ICO.analise} Consultar resultados</a>
-        <a class="btn" href="#/padroes">${ICO.lista} Catálogo de regras</a>
+        <a class="btn btn-primary" href="#/projetos">${ICO.projeto} 1. Criar ou selecionar projeto</a>
+        <a class="btn" href="#/upload">${ICO.upload} 2. Enviar arquivos</a>
+        <a class="btn" href="#/qa">${ICO.play} 3. Executar análise</a>
+        <a class="btn" href="#/qa">${ICO.analise} 4. Ler o parecer</a>
         ${pode('administrar') ? `<button class="btn btn-ghost" id="btn-exemplo" title="Cria um projeto com artefatos sintéticos (SQL, export ETL, regras de negócio e CSV fictícios)">${ICO.play} Carregar projeto de exemplo</button>` : ''}
       </div>
+      <p class="hero-note">Para uma revisão rápida, siga os quatro passos acima. Catálogo de regras, descoberta, documentação detalhada e configurações ficam em Recursos avançados.</p>
     </div>
     <div class="hero-side">
       <h3>Nesta instalação</h3>
