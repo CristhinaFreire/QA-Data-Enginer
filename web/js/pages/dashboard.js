@@ -64,12 +64,12 @@ export async function render(view, _p, vivo) {
         <p>Referência para consulta. Abra apenas o tema de interesse. Inteligência artificial e integrações ficam em
           <a href="#/configuracoes">Configurações</a>, junto com a situação desta instalação.</p></div></div>
       <div class="sobre-lista">
-        ${sobre('sec-porque', 'Por que usar', 'benefícios para a Equipe', `<p class="m-0 mb-10">Os artefatos do projeto passam por sete agentes especializados que extraem a estrutura, aplicam verificações e produzem a documentação
+        ${sobre('sec-porque', 'Por que usar', 'benefícios para a Equipe', `<p class="m-0 mb-10">Os artefatos do projeto passam por sete etapas especializadas que extraem a estrutura, aplicam verificações e produzem a documentação
           no padrão da aplicação. Tudo fica rastreável: cada achado aponta objeto, arquivo, linha e a versão da regra usada.</p>
           <div class="benefit">${ICO.check}<span><b>Padroniza a revisão</b> de DDL, PL/SQL e exports ETL com as mesmas verificações para todos os projetos.</span></div>
           <div class="benefit">${ICO.check}<span><b>Documenta junto com a análise</b>: Word no padrão da aplicação, sem redigir do zero.</span></div>
           <div class="benefit">${ICO.check}<span><b>Separa o comprovado do inconclusivo</b>: o que falta para verificar fica explícito.</span></div>`)}
-        ${sobre('sec-agentes', 'Os sete agentes', 'módulos de processamento, quase todos determinísticos', `<div class="agent-cards">${ETAPAS.filter(e => e.n).map(cardAgente).join('')}</div>
+        ${sobre('sec-agentes', 'As sete etapas', 'módulos de processamento, quase todos determinísticos', `<div class="agent-cards">${ETAPAS.filter(e => e.n).map(cardAgente).join('')}</div>
           <p class="muted small mt-10">Os agentes não são sete modelos de inteligência artificial: são módulos executados em sequência pelo orquestrador.</p>`)}
         ${sobre('sec-jornada', 'Passo a passo da análise', 'do projeto à decisão', `<div class="steps">
           ${passo('Crie ou selecione um projeto', 'Tela Projetos. O projeto agrupa artefatos e análises.')}

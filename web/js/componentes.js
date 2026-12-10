@@ -176,7 +176,7 @@ export const ETAPAS = [
     entradas: ['Análise concluída.'],
     processamento: 'Consulta nas telas Quality Assurance, Documentação Técnica e Histórico.',
     saidas: ['Achados por classificação e origem, pendências, Markdown e Word, log de cada agente e versão das regras usadas.'],
-    dependencias: 'Execução dos sete agentes.',
+    dependencias: 'Execução das sete etapas especializadas.',
     limitacoes: 'Resultado de uma execução: novos arquivos ou regras exigem nova análise.',
     ia: 'Não se aplica.',
   },
@@ -190,7 +190,7 @@ const seta = `<div class="flow-arrow" aria-hidden="true">${ICO.seta}</div>`;
 
 /** Fluxograma conceitual (ordem real do PIPELINE). Botões acessíveis por teclado; painel de detalhes abaixo. */
 export function fluxograma(prefixo = 'fx') {
-  return `<div class="flow" role="list" aria-label="Fluxo de processamento: arquivos, sete agentes e resultados">
+  return `<div class="flow" role="list" aria-label="Fluxo de processamento: arquivos, etapas especializadas e resultados">
     ${ETAPAS.map(e => `<div class="flow-step" role="listitem">
       <button type="button" class="flow-node ${e.tipo === 'io' ? 'endpoint' : ''} ${e.tipo === 'ia' ? 'ia' : ''}" data-etapa="${e.id}"
         aria-expanded="false" aria-controls="${prefixo}-painel">

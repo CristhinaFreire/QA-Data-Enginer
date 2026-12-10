@@ -12,6 +12,8 @@ from .api import analises, governanca, importacoes, projetos, qualidade, regras,
 from .config import BASE_DIR, get_settings
 from .db import SessionLocal, create_schema
 from .rules.service import semear_catalogo
+from .seguranca import configuracao as configuracao_acesso
+from .seguranca.camada import CamadaDeAcesso
 
 log = logging.getLogger("qa_cargas")
 
@@ -52,7 +54,10 @@ def create_app() -> FastAPI:
         # carregando os scripts da versão anterior depois de uma atualização. Os scripts têm ?v= e podem ficar em cache.
         return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
-    return app
+    # A proteção é aplicada ao mesmo objeto exportado pelo servidor portátil e pelo
+    # comando de desenvolvimento. No modo local padrão, a camada permanece inerte;
+    # quando ACESSO_MODO está ligado, nenhum caminho alternativo fica sem proteção.
+    return CamadaDeAcesso(app) if configuracao_acesso.ligado() else app
 
 
 app = create_app()

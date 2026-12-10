@@ -33,7 +33,7 @@ O roteiro completo está em [docs/GUIA_DEMO.md](docs/GUIA_DEMO.md).
 
 O produto oferece análise determinística de scripts SQL/DDL, documentação, planilhas, CSV, JSON, YAML, PDF, DOCX e XML de fluxos ETL. Mantém histórico local em SQLite, registra evidências, diferencia conformidade, recomendação e indeterminação, e permite busca somente-leitura em diretórios escolhidos pela pessoa usuária.
 
-A arquitetura organiza o processamento em sete agentes: ingestão, contexto, DW, ETL, QA, documentação e revisão. Cada etapa é observável e uma falha parcial nunca é apresentada como aprovação.
+A arquitetura organiza o processamento em sete etapas especializadas: ingestão, contexto, DW, ETL, QA, documentação e revisão. Elas são módulos coordenados por um orquestrador, não agentes autônomos; cada etapa é observável e uma falha parcial nunca é apresentada como aprovação.
 
 O catálogo de regras suporta situação, severidade, aplicabilidade, versão, evidências, casos positivos e negativos, validação técnica e aprovação operacional local. “Aprovada” significa aprovada dentro desta instalação; não significa certificação externa, conformidade regulatória ou garantia de produção.
 
@@ -91,6 +91,15 @@ Para desenvolvimento:
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8765
 ```
 
+Para validar a base antes de uma alteração:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m compileall -q app portatil tools
+```
+
+Os testes cobrem regressões mínimas dos parsers SQL e ETL e os controles de segurança do pacote ZIP. A mesma validação é executada no workflow de CI em `.github/workflows/ci.yml`.
+
 ## Estrutura do repositório
 
 | Diretório | Finalidade |
@@ -117,6 +126,7 @@ O produto analisa artefatos fornecidos e não acompanha automaticamente a execu�
 - [Catálogo de regras e aprovação](docs/CATALOGO_REGRAS.md)
 - [Segurança, privacidade e limites](docs/SEGURANCA.md)
 - [CI/CD e evolução com IA](docs/CICD_E_IA.md)
+- [Testes e critérios de prontidão](docs/TESTES_E_PRONTIDAO.md)
 
 ## Licença e uso
 

@@ -25,7 +25,7 @@ CREATE TABLE projeto_fontes (
     encerrado_por       VARCHAR(120)  NULL,
     encerrado_em        DATETIME      NULL,
     motivo_encerramento VARCHAR(500)  NULL,
-    CONSTRAINT ck_projeto_fontes_tipo CHECK (tipo IN ('jira_projeto', 'jira_issue', 'sharepoint_pasta')),
+    CONSTRAINT ck_projeto_fontes_tipo CHECK (tipo IN ('projeto_origem', 'pasta_diretorio')),
     CONSTRAINT ck_projeto_fontes_situacao CHECK (situacao IN ('ativo', 'encerrado')),
     CONSTRAINT ck_projeto_fontes_origem CHECK (origem_vinculo IN ('pesquisa', 'navegacao', 'sugestao', 'manual')),
     CONSTRAINT ck_projeto_fontes_quem CHECK (length(trim(confirmado_por)) > 0 AND length(trim(identificador)) > 0),

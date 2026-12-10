@@ -450,25 +450,9 @@ function cards(lista) {
     </div>
     <div class="finding-body">
       <div><b>Objeto:</b> ${esc(x.objeto || '—')}${x.artefato ? ` · <b>Artefato:</b> ${esc(x.artefato)}${x.linha ? `, linha ${x.linha}` : ''}` : ''}</div>
-      ${x.origem_jira ? origemJira(x.origem_jira) : ''}
-      ${x.origem_sharepoint ? origemSharePoint(x.origem_sharepoint) : ''}
       ${x.evidencia ? `<div class="evid">${esc(x.evidencia)}</div>` : ''}
       ${x.justificativa ? `<div><b>Justificativa:</b> ${esc(x.justificativa)}</div>` : ''}
       ${x.recomendacao ? `<div><b>Recomendação:</b> ${esc(x.recomendacao)}</div>` : ''}
     </div></div>`).join('') + (lista.length > 400 ? `<div class="muted">… ${lista.length - 400} achados adicionais (use o filtro).</div>` : '');
 }
 
-// v0.8.0 (evolução Projetos): projeto origem externa (vínculo) → pasta → arquivo (versão, finalidade) → artefato → achado
-const FIN = { contexto: 'Contexto', qa_tecnico: 'QA técnico', documentacao: 'Documentação' };
-function origemSharePoint(o) {
-  const arq = o.arquivo_url && /^https:\/\//.test(o.arquivo_url) ? `<a href="${esc(o.arquivo_url)}" target="_blank" rel="noopener">${esc(o.arquivo)}</a>` : esc(o.arquivo);
-  return `<div class="small"><b>Origem diretório externo:</b> ${o.projeto_jira_id ? `projeto origem externa ${esc(o.projeto_jira_chave || '')} <span class="muted">(id ${esc(o.projeto_jira_id)})</span> → ` : ''}pasta ${esc(o.pasta || '—')}
-    → arquivo ${arq} <span class="muted">· v${esc(o.versao)}</span>${(o.finalidades || []).length ? ` · finalidade: ${o.finalidades.map(f => esc(FIN[f] || f)).join(', ')}` : ''}${o.simulado ? ' <span class="badge b-simulacao">simulado</span>' : ''}</div>`;
-}
-
-// v0.8.0: rastreabilidade projeto origem externa → issue → artefato → achado
-function origemJira(j) {
-  const issue = j.issue_url && j.issue_chave ? `<a href="${esc(j.issue_url)}" target="_blank" rel="noopener">${esc(j.issue_chave)}</a>` : esc(j.issue_chave || '—');
-  return `<div class="small"><b>Origem origem externa:</b> projeto ${esc(j.projeto_jira_chave || '—')}${j.projeto_jira_id ? ` <span class="muted">(id ${esc(j.projeto_jira_id)})</span>` : ''}
-    → issue ${issue}${j.versao_externa ? ` <span class="muted">· versão ${esc(j.versao_externa)}</span>` : ''}${j.simulado ? ' <span class="badge b-simulacao">simulado</span>' : ''}</div>`;
-}

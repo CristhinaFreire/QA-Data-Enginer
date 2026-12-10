@@ -350,7 +350,7 @@ class AnaliseArtefato(Base):
 
 # ---------------------------------------------------------------- 0062 — fontes vinculadas ao projeto (MVP 1.1)
 # Tabelas GERENCIADAS POR MIGRAÇÃO (app/migracoes/sql/0062_fontes_projeto.sql); mesmo critério das tabelas da 0060.
-TIPOS_FONTE = ["jira_projeto", "jira_issue", "sharepoint_pasta"]
+TIPOS_FONTE = ["projeto_origem", "pasta_diretorio"]
 ORIGENS_VINCULO = ["pesquisa", "navegacao", "sugestao", "manual"]
 
 
@@ -359,7 +359,7 @@ class ProjetoFonte(Base):
     da origem (id do projeto/issue no origem externa; ``driveId:itemId`` no diretório externo); rótulo e URL são só exibição."""
     __tablename__ = "projeto_fontes"
     __table_args__ = (
-        CheckConstraint("tipo IN ('jira_projeto', 'jira_issue', 'sharepoint_pasta')", name="ck_projeto_fontes_tipo"),
+        CheckConstraint("tipo IN ('projeto_origem', 'pasta_diretorio')", name="ck_projeto_fontes_tipo"),
         CheckConstraint("situacao IN ('ativo', 'encerrado')", name="ck_projeto_fontes_situacao"),
         CheckConstraint("origem_vinculo IN ('pesquisa', 'navegacao', 'sugestao', 'manual')", name="ck_projeto_fontes_origem"),
         CheckConstraint("length(trim(confirmado_por)) > 0 AND length(trim(identificador)) > 0", name="ck_projeto_fontes_quem"),

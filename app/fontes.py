@@ -12,4 +12,4 @@ def propostas_da_importacao(_db, _sessao): return []
 def registrar_da_importacao(_db, _sessao, _projeto, _usuario): return []
 def projetos_relacionados(_db, _pid, _fid): return []
 def _fonte(_db, _pid, _fid): return None
-def vinculo_jira_ativo(*_args, **_kwargs): return False
+def vinculo_origem_ativo(*_args, **_kwargs): return False

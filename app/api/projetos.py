@@ -61,7 +61,7 @@ def vinculos(db: Session, ids: list[int]) -> dict[int, dict]:
                              "confirmado_em": iso(s.confirmado_em),
                              "pasta": (v.get("pasta") or {}).get("caminho"), "pasta_url": (v.get("pasta") or {}).get("web_url"),
                              "fonte_vinculo": v.get("fonte"), "fonte_vinculo_texto": v.get("fonte_texto"),
-                             "fluxo": "conectar_jira" if r.get("projeto_origem") else "referencia"}
+                             "fluxo": "projeto_origem" if r.get("projeto_origem") else "referencia"}
     return out
 
 
